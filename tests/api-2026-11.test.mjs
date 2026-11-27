@@ -326,3 +326,26 @@ test("invitation lists filter by roleId, and the deprecated role filter is sent 
   assert.match(queries[1], /filter\[email\]=ann@example\.com/);
   assert.doesNotMatch(queries.join(" "), /filter\[role\]=/);
 });
+
+test("me returns the API key a key-only request authenticates with", async () => {
+  const { sdk } = sdkReturning(new Response(JSON.stringify({
+    resource: "api_key",
+    id: 12,
+    kind: "admin",
+    description: "ERP sync",
+    channelId: null,
+    scopes: ["commerce.orders.view"],
+    lastUsedAt: "2026-11-27T09:00:00+00:00",
+    updatedAt: "2026-11-01T00:00:00+00:00",
+    createdAt: "2026-11-01T00:00:00+00:00",
+    _links: { self: { href: "https://example.test/api/v1/me", type: "application/hal+json" } },
+  }), { status: 200, headers: hal }));
+
+  const me = await sdk.me.get(noRetries);
+
+  assert.equal(me.resource, "api_key");
+  assert.equal(me.kind, "admin");
+  assert.deepEqual(me.scopes, ["commerce.orders.view"]);
+  assert.equal(me.channelId, null);
+  assert.equal(me.links.self.href, "https://example.test/api/v1/me");
+});
