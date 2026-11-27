@@ -50,6 +50,8 @@ export type ListCustomerUserInvitationsRequest = {
   filter?: {
     id?: number | undefined;
     email?: string | undefined;
+    roleId?: number | undefined;
+    /** @deprecated The API filter is `roleId`; `role` was never accepted. Sent as `roleId`. */
     role?: number | undefined;
   } | undefined;
   sort?: string | undefined;
@@ -64,6 +66,7 @@ export const ListCustomerUserInvitationsRequest$outboundSchema: z.ZodType<ListCu
   filter: z.object({
     id: z.number().int().optional(),
     email: z.string().optional(),
+    roleId: z.number().int().optional(),
     role: z.number().int().optional(),
   }).optional(),
   sort: z.string().optional(),

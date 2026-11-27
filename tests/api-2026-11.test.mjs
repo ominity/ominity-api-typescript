@@ -308,3 +308,21 @@ test("CMS lists send their dedicated filters and any other filter", async () => 
   const fields = await sdk.cms.components.listFields({ componentId: 1 }, noRetries);
   assert.equal(fields.items[0].id, 115);
 });
+
+test("invitation lists filter by roleId, and the deprecated role filter is sent as roleId", async () => {
+  const empty = () => new Response(JSON.stringify({
+    _embedded: { customer_user_invitations: [] },
+    count: 0,
+    _links: { self: { href: "https://example.test/api/v1/commerce/customers/7/users/invitations" } },
+  }), { status: 200, headers: hal });
+  const { sdk, seen } = sdkReturning(empty(), empty());
+
+  await sdk.commerce.customerUserInvitations.list({ customerId: 7, filter: { roleId: 3 } }, noRetries);
+  await sdk.commerce.customerUserInvitations.list({ customerId: 7, filter: { role: 4, email: "ann@example.com" } }, noRetries);
+
+  const queries = seen.map(({ url }) => decodeURIComponent(new URL(url).search));
+  assert.match(queries[0], /filter\[roleId\]=3/);
+  assert.match(queries[1], /filter\[roleId\]=4/);
+  assert.match(queries[1], /filter\[email\]=ann@example\.com/);
+  assert.doesNotMatch(queries.join(" "), /filter\[role\]=/);
+});

@@ -442,6 +442,8 @@ Most changes are additive. Check these when you upgrade:
   menus and content, countries, payment methods and social providers used to throw `OminityDefaultError` there:
   catch `ErrorResponse` instead, or their common base class `OminityError`.
   A 400 on a list carries `queryErrors`; before this release such a 400 surfaced as `ResponseValidationError`.
+- **Invitation filters.** `commerce.customerUserInvitations.list()` filters by `filter.roleId`. The old `filter.role`
+  was never accepted by the API (it answered 400); it is deprecated and now sent as `roleId`.
 - **Customer orders.** `commerce.customerOrders.cancel()` cancels a draft or unpaid order and returns it. `delete()`
   still works but is deprecated, and now resolves to the cancelled order (it expected an empty 204 the API never
   sent).

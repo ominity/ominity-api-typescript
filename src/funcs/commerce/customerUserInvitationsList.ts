@@ -77,8 +77,11 @@ async function $do(
     page: payload.page,
     limit: payload.limit,
   });
-  const filterQuery = payload.filter != null
-    ? encodeDeepObjectQuery({ filter: payload.filter })
+  const filter = payload.filter != null
+    ? (({ role, ...rest }) => ({ ...rest, roleId: rest.roleId ?? role }))(payload.filter)
+    : undefined;
+  const filterQuery = filter != null
+    ? encodeDeepObjectQuery({ filter })
     : undefined;
   const query = queryJoin(baseQuery, filterQuery);
   const headers = new Headers({ Accept: "application/hal+json" });
