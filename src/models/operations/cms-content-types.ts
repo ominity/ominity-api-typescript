@@ -13,6 +13,11 @@ export type ListContentTypesRequest = {
     filterNamePlural?: string | undefined;
     filterSlug?: string | undefined;
     filterResourceKey?: string | undefined;
+    /**
+     * Any other filters, e.g. `{ search: "about", createdAt: { gte: "2026-01-01" } }`
+     * (`filter[search]=about&filter[createdAt][gte]=...`).
+     */
+    filter?: Record<string, unknown> | undefined;
     include?: string | undefined;
     sort?: string | undefined;
     page?: number | undefined;
@@ -30,6 +35,7 @@ export const ListContentTypesRequest$outboundSchema: z.ZodType<
     filterNamePlural: z.string().optional(),
     filterSlug: z.string().optional(),
     filterResourceKey: z.string().optional(),
+    filter: z.record(z.string(), z.unknown()).optional(),
     include: z.string().optional(),
     sort: z.string().optional(),
     page: z.number().optional(),

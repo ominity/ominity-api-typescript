@@ -5,6 +5,10 @@ import { unwrapAsync } from "../../types/fp.js";
 export class CustomerSubscriptions extends ClientSDK {
   async list(request: operations.ListCustomerSubscriptionsRequest, options?: RequestOptions): Promise<operations.ListCustomerSubscriptionsResponse> { return unwrapAsync(customerSubscriptionsList(this, request, options)); }
   async get(request: operations.GetCustomerSubscriptionRequest, options?: RequestOptions): Promise<operations.GetCustomerSubscriptionResponse> { return unwrapAsync(customerSubscriptionsGet(this, request, options)); }
+  /**
+   * Create a subscription without an order (granted or migrated). Needs an admin API key with the
+   * `subscriptions.edit` scope; customers subscribe by ordering a subscription offer.
+   */
   async create(request: operations.CreateCustomerSubscriptionRequest, options?: RequestOptions): Promise<operations.CreateCustomerSubscriptionResponse> { return unwrapAsync(customerSubscriptionsCreate(this, request, options)); }
   async update(request: operations.UpdateCustomerSubscriptionRequest, options?: RequestOptions): Promise<operations.UpdateCustomerSubscriptionResponse> { return unwrapAsync(customerSubscriptionsUpdate(this, request, options)); }
   /** Cancels the subscription straight away. Use `cancel` to cancel according to the cancellation policy (notice, minimum term, period end). */

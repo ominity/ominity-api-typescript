@@ -40,3 +40,5 @@ export * from "./settings/paymentMethodIssuers.js";
 export * from "./settings/configuredLanguages.js";
 export * from "./mediaLibrary.js";
 export * from "./translations.js";
+export * from "./graphql.js";
+export * from "./workflowRuns.js";

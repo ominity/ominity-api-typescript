@@ -28,17 +28,41 @@ export function buildPaginated<T>(
   count: number,
   links?: HalLinks,
 ): Paginated<T> {
-  const { page, limit } = parsePaginationFromLinks(links);
-  const resolvedPage = page ?? DEFAULT_PAGE;
-  const resolvedLimit = limit ?? DEFAULT_LIMIT;
-  const totalPages = Math.ceil(count / Math.max(resolvedLimit, 1));
-
   const nextLink = links?.["next"];
+  const previousLink = links?.["previous"];
+  const isPaginated = links !== undefined
+    && ["first", "last", "next", "previous"].some((rel) => rel in links);
+
+  // Lists returned whole (no `limit` sent to an endpoint that is unpaginated
+  // by default) have only a `self` link: they are one page.
+  if (!isPaginated && items.length >= count) {
+    const base: Paginated<T> = {
+      items,
+      count,
+      page: DEFAULT_PAGE,
+      limit: Math.max(items.length, 1),
+      totalPages: 1,
+      hasNext: false,
+      hasPrevious: false,
+    };
+    return links ? { ...base, links } : base;
+  }
+
+  const { page, limit } = parsePaginationFromLinks(links);
+  const resolvedPage = page ?? pageFromLinks(links) ?? DEFAULT_PAGE;
+  // Page sizes differ per endpoint (20, 25, 250, ...) and the links only carry
+  // `limit` when the request sent one: a page followed by another is full.
+  const resolvedLimit = limit
+    ?? (nextLink ? Math.max(items.length, 1) : undefined)
+    ?? DEFAULT_LIMIT;
+  const lastPage = pageOfLink(links, "last");
+  const totalPages = lastPage
+    ?? Math.ceil(count / Math.max(resolvedLimit, 1));
+
   const hasNext = typeof nextLink !== "undefined"
     ? nextLink !== null
     : resolvedPage < totalPages;
 
-  const previousLink = links?.["previous"];
   const hasPrevious = typeof previousLink !== "undefined"
     ? previousLink !== null
     : resolvedPage > DEFAULT_PAGE;
@@ -70,6 +94,21 @@ export function applyPaginationParams<T>(
 
   const page = params?.page ?? response.page;
   const limit = params?.limit ?? response.limit;
+  const links = response.links;
+  const hasPaginationLinks = links !== undefined
+    && ["first", "last", "next", "previous"].some((rel) => rel in links);
+
+  // The API's `next`, `previous` and `last` links are the source of truth.
+  if (hasPaginationLinks) {
+    const lastPage = pageOfLink(links, "last");
+    return {
+      ...response,
+      page,
+      limit,
+      totalPages: lastPage ?? Math.ceil(response.count / Math.max(limit, 1)),
+    };
+  }
+
   const totalPages = Math.ceil(response.count / Math.max(limit, 1));
   const hasPrevious = page > DEFAULT_PAGE;
   const hasNext = page < totalPages;
@@ -104,6 +143,26 @@ function parsePaginationFromLinks(links?: HalLinks): {
   }
 
   return {};
+}
+
+/** The current page, from the `next` or `previous` link. */
+function pageFromLinks(links?: HalLinks): number | undefined {
+  const next = pageOfLink(links, "next");
+  if (next !== undefined) {
+    return Math.max(next - 1, DEFAULT_PAGE);
+  }
+  const previous = pageOfLink(links, "previous");
+  if (previous !== undefined) {
+    return previous + 1;
+  }
+  return undefined;
+}
+
+function pageOfLink(links: HalLinks | undefined, rel: string): number | undefined {
+  const href = getLinkHref(links, rel);
+  if (!href) return undefined;
+  const { page } = parsePageLimitFromHref(href);
+  return page !== undefined && page >= 1 ? page : undefined;
 }
 
 function parsePageLimitFromHref(href: string): {

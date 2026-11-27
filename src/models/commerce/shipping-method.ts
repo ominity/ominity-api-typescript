@@ -12,10 +12,11 @@ export type ShippingMethodContext = {
 
 export type ShippingMethod = {
   resource: "shipping_method";
-  id: number;
-  zoneId: number;
-  classId: number | null;
-  deliveryTimeId: number | null;
+  /** UUID. */
+  id: string;
+  zoneId: string;
+  classId: string | null;
+  deliveryTimeId: string | null;
   name: string;
   description: string | null;
   isEnabled: boolean;
@@ -36,10 +37,10 @@ export const ShippingMethodContext$inboundSchema: z.ZodType<ShippingMethodContex
 /** @internal */
 export const ShippingMethod$inboundSchema: z.ZodType<ShippingMethod> = z.object({
   resource: z.literal("shipping_method"),
-  id: z.number().int(),
-  zoneId: z.number().int(),
-  classId: z.number().int().nullable(),
-  deliveryTimeId: z.number().int().nullable(),
+  id: z.string(),
+  zoneId: z.string(),
+  classId: z.string().nullable(),
+  deliveryTimeId: z.string().nullable(),
   name: z.string(),
   description: z.string().nullable(),
   isEnabled: z.boolean(),

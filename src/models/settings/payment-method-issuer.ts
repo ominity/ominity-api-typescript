@@ -1,9 +1,10 @@
 import * as z from "zod/v4";
 import { remap as remap$ } from "../../lib/primitives.js";
 import { HalLinks, HalLinks$inboundSchema } from "../hal.js";
+import { resourceName } from "../common/resource-name.js";
 
 export type PaymentMethodIssuer = {
-  resource: "paymentmethod_issuer";
+  resource: "payment_method_issuer";
   id: number;
   paymentmethodId: number;
   issuer: string;
@@ -17,7 +18,7 @@ export type PaymentMethodIssuer = {
 
 /** @internal */
 export const PaymentMethodIssuer$inboundSchema: z.ZodType<PaymentMethodIssuer> = z.object({
-  resource: z.literal("paymentmethod_issuer"),
+  resource: resourceName("payment_method_issuer", "paymentmethod_issuer"),
   id: z.number().int(),
   paymentmethodId: z.number().int(),
   issuer: z.string(),

@@ -151,6 +151,7 @@ async function $do(
         M.jsonErr("4XX", errors.ErrorResponse$inboundSchema, {
             ctype: "application/json",
         }),
+        M.jsonErr("4XX", errors.ErrorResponse$inboundSchema),
         M.fail("4XX"),
         M.fail("5XX"),
     )(response, req, { extraFields: responseFields });

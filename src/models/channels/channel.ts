@@ -21,7 +21,7 @@ import { ChannelType, ChannelType$inboundSchema } from "./channel-type.js";
 export type Channel = {
   resource: "channel";
   id: number;
-  typeId: number;
+  typeId: number | null;
   name: string;
   identifier: string;
   defaultLanguageId?: number | null;
@@ -60,7 +60,7 @@ export type Channel = {
 export const Channel$inboundSchema: z.ZodType<Channel> = z.object({
   resource: z.literal("channel"),
   id: z.number().int(),
-  typeId: z.number().int(),
+  typeId: z.number().int().nullable(),
   name: z.string(),
   identifier: z.string(),
   defaultLanguageId: z.number().int().nullable().optional(),

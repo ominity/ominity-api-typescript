@@ -13,6 +13,7 @@ import { extractSecurity, resolveGlobalSecurity } from "../../lib/security.js";
 import { OminityError } from "../../models/errors/ominity-error.js";
 import { ConnectionError, InvalidRequestError, UnexpectedClientError, RequestAbortedError, RequestTimeoutError } from "../../models/errors/http-client-errors.js";
 import { Result } from "../../types/fp.js";
+import * as errors from "../../models/errors/index.js";
 
 export function productsOffersList(
     client: ClientSDK,
@@ -129,6 +130,7 @@ async function $do(
         | RequestTimeoutError
     >(
         M.json(200, operations.ListProductOffersResponse$inboundSchema),
+        M.jsonErr("4XX", errors.ErrorResponse$inboundSchema),
         M.fail([400, 401, 403, 404, "4XX", 500, "5XX"])
     )(response, req, { extraFields: responseFields });
     if (!result.ok) {

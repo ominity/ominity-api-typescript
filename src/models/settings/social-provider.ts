@@ -40,7 +40,7 @@ export type SocialProvider = {
     id: number;
     provider: string;
     name: string;
-    icon: string;
+    icon: string | null;
     isEnabled: boolean;
     updatedAt: string;
     createdAt: string;
@@ -53,7 +53,7 @@ export const SocialProvider$inboundSchema: z.ZodType<SocialProvider> = z.object(
     id: z.number(),
     provider: z.string(),
     name: z.string(),
-    icon: z.string(),
+    icon: z.string().nullable(),
     isEnabled: z.boolean(),
     updatedAt: z.string(),
     createdAt: z.string(),
@@ -70,7 +70,7 @@ export const SocialProvider$outboundSchema: z.ZodType<SocialProvider> = z.object
     id: z.number(),
     provider: z.string(),
     name: z.string(),
-    icon: z.string(),
+    icon: z.string().nullable(),
     isEnabled: z.boolean(),
     updatedAt: z.string(),
     createdAt: z.string(),

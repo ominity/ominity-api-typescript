@@ -13,6 +13,7 @@ import {
 } from "../../models/errors/http-client-errors.js";
 import { SDKValidationError } from "../../models/errors/sdk-validation-error.js";
 import { Result } from "../../types/fp.js";
+import * as errors from "../../models/errors/index.js";
 
 /**
  * Update social provider user.
@@ -103,6 +104,7 @@ export async function socialProviderUsersUpdate(
             200,
             operations.UpdateSocialProviderUserResponse$inboundSchema,
         ),
+        M.jsonErr("4XX", errors.ErrorResponse$inboundSchema),
         M.fail(
             ["400", "401", "403", "404", "422", "4XX", "500", "5XX"],
         ),

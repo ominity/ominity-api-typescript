@@ -14,16 +14,19 @@ export type Route = {
 };
 
 /** @internal */
-export const RouteParameters$inboundSchema: z.ZodType<RouteParameters> = z
-  .record(
+export const RouteParameters$inboundSchema: z.ZodType<RouteParameters> = z.union([
+  z.record(
     z.string(),
     z.union([z.string(), z.number(), z.boolean(), z.null()]),
-  );
+  ),
+  // A route without parameters serializes as an empty JSON array.
+  z.array(z.unknown()).length(0).transform(() => ({})),
+]) as unknown as z.ZodType<RouteParameters>;
 
 /** @internal */
 export const Route$inboundSchema: z.ZodType<Route> = z.object({
   resource: z.string(),
   name: z.string(),
-  locale: z.string().nullable(),
+  locale: z.string().nullable().optional().transform((v) => v ?? null),
   parameters: RouteParameters$inboundSchema,
 });

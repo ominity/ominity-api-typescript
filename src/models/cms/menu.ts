@@ -10,7 +10,11 @@ export type Menu = {
     resource: string;
     id: number;
     name: string;
-    slug: string;
+    identifier: string | null;
+    /** The rendered item tree, with `include=rendered`. */
+    rendered?: unknown;
+    /** @deprecated The API does not return this field; use `identifier`. */
+    slug?: string | undefined;
     createdAt: string;
     updatedAt: string;
     links?: HalLinks;
@@ -21,11 +25,12 @@ export const Menu$inboundSchema: z.ZodType<Menu> = z.object({
     resource: z.string(),
     id: z.number(),
     name: z.string(),
-    slug: z.string(),
+    identifier: z.string().nullable().optional().transform((v) => v ?? null),
+    rendered: z.unknown().optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
     _links: HalLinks$inboundSchema.optional(),
-}).transform((v) => {
+}).loose().transform((v) => {
     return remap$(v, {
         "_links": "links",
     }) as Menu;

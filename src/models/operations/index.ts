@@ -57,3 +57,5 @@ export * from "./settings-payment-method-issuers.js";
 export * from "./settings-languages.js";
 export * from "./media-library.js";
 export * from "./translations.js";
+export * from "./graphql.js";
+export * from "./workflow-runs.js";

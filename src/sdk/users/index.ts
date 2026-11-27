@@ -75,6 +75,7 @@ export class Users extends ClientSDK {
     ));
   }
 
+  /** Sign up a user. Needs an API key (any key, not a user access token): call it from your server. */
   async create(
     request: operations.CreateUserRequest,
     options?: RequestOptions,
@@ -97,6 +98,7 @@ export class Users extends ClientSDK {
     ));
   }
 
+  /** Issue an access token for a user. Needs an API key (any key, not a user access token): call it from your server. */
   async issueToken(
     request: operations.IssueUserAccessTokenRequest,
     options?: RequestOptions,
@@ -133,6 +135,7 @@ export class Users extends ClientSDK {
   /**
    * Emails a 6-digit code: a sign-in code when the email has an account, a signup code otherwise (the answer is the
    * same either way). Exchange it with `oauth2.token` and `grant_type=email_code`; a signup code creates the user.
+   * Needs an API key (any key, not a user access token): call it from your server.
    */
   async sendEmailCode(
     request: operations.SendEmailCodeRequest,
@@ -148,6 +151,7 @@ export class Users extends ClientSDK {
   /**
    * Starts a passkey sign-in: options for `navigator.credentials.get()`. With `email`, answers `hasPasskeys` first (no
    * challenge when false). Exchange the browser's answer with `oauth2.token` and `grant_type: "passkey"`.
+   * Needs an API key (any key, not a user access token): call it from your server.
    */
   async createPasskeySignInChallenge(
     request: operations.CreatePasskeySignInChallengeRequest,

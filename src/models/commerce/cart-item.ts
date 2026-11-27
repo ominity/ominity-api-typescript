@@ -2,10 +2,11 @@ import * as z from "zod/v4";
 import { remap as remap$ } from "../../lib/primitives.js";
 import { CurrencyAmount, CurrencyAmount$inboundSchema } from "../common/amount.js";
 import { HalLinks, HalLinks$inboundSchema } from "../hal.js";
+import { resourceName } from "../common/resource-name.js";
 import { Product, Product$inboundSchema } from "./product.js";
 
 export type CartItem = {
-  resource: "cartitem";
+  resource: "cart_item";
   id: string;
   cartId: string;
   productId: number;
@@ -25,7 +26,7 @@ export type CartItem = {
 
 /** @internal */
 export const CartItem$inboundSchema: z.ZodType<CartItem> = z.object({
-  resource: z.literal("cartitem"),
+  resource: resourceName("cart_item", "cartitem"),
   id: z.string(),
   cartId: z.string(),
   productId: z.number().int(),

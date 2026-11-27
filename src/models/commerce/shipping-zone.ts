@@ -4,8 +4,10 @@ import { HalLinks, HalLinks$inboundSchema } from "../hal.js";
 
 export type ShippingZone = {
   resource: "shipping_zone";
-  id: number;
+  /** UUID. */
+  id: string;
   name: string;
+  /** Postal codes per country code. */
   regions: Record<string, unknown>;
   order: number | null;
   isActive: boolean;
@@ -18,9 +20,13 @@ export type ShippingZone = {
 /** @internal */
 export const ShippingZone$inboundSchema: z.ZodType<ShippingZone> = z.object({
   resource: z.literal("shipping_zone"),
-  id: z.number().int(),
+  id: z.string(),
   name: z.string(),
-  regions: z.record(z.string(), z.unknown()),
+  // A zone without countries is serialized as an empty JSON array.
+  regions: z.union([
+    z.record(z.string(), z.unknown()),
+    z.array(z.unknown()).length(0).transform(() => ({})),
+  ]),
   order: z.number().nullable(),
   isActive: z.boolean(),
   isDefault: z.boolean(),

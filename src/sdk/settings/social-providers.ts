@@ -69,6 +69,7 @@ export class SocialProviders extends ClientSDK {
 
     /**
      * List social provider users.
+     * Needs an API key (any key, not a user access token): call it from your server.
      */
     async listUsers(
         request: operations.ListSocialProviderUsersRequest,
@@ -83,6 +84,7 @@ export class SocialProviders extends ClientSDK {
 
     /**
      * Get social provider user.
+     * Needs an API key (any key, not a user access token): call it from your server.
      */
     async getUser(
         request: operations.GetSocialProviderUserRequest,
@@ -97,6 +99,7 @@ export class SocialProviders extends ClientSDK {
 
     /**
      * Update social provider user.
+     * Needs an API key (any key, not a user access token): call it from your server.
      */
     async updateUser(
         request: operations.UpdateSocialProviderUserRequest,
@@ -111,6 +114,7 @@ export class SocialProviders extends ClientSDK {
 
     /**
      * Delete social provider user.
+     * Needs an API key (any key, not a user access token): call it from your server.
      */
     async deleteUser(
         request: operations.DeleteSocialProviderUserRequest,

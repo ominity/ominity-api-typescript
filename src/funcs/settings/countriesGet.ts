@@ -14,6 +14,7 @@ import {
 } from "../../models/errors/http-client-errors.js";
 import { SDKValidationError } from "../../models/errors/sdk-validation-error.js";
 import { Result } from "../../types/fp.js";
+import * as errors from "../../models/errors/index.js";
 
 /**
  * Get country.
@@ -103,6 +104,7 @@ export async function countriesGet(
             200,
             operations.GetCountryResponse$inboundSchema,
         ),
+        M.jsonErr("4XX", errors.ErrorResponse$inboundSchema),
         M.fail(
             ["400", "401", "403", "404", "4XX", "500", "5XX"],
         ),

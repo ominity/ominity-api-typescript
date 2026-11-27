@@ -32,6 +32,7 @@ const operationCases = [
   ["customerOrdersCreate", { customerId: 1, data: {} }, "POST", "/commerce/customers/1/orders"],
   ["customerOrdersUpdate", { customerId: 1, id: 2, data: {} }, "PATCH", "/commerce/customers/1/orders/2"],
   ["customerOrdersDelete", { customerId: 1, id: 2 }, "DELETE", "/commerce/customers/1/orders/2"],
+  ["customerOrdersCancel", { customerId: 1, id: 2 }, "DELETE", "/commerce/customers/1/orders/2"],
   ["customerInvoicesList", { customerId: 1 }, "GET", "/commerce/customers/1/invoices"],
   ["customerInvoicesGet", { customerId: 1, id: 2 }, "GET", "/commerce/customers/1/invoices/2"],
   ["customerInvoicesDownloadPdf", { customerId: 1, id: 2 }, "GET", "/commerce/customers/1/invoices/2/pdf"],
@@ -52,7 +53,7 @@ const operationCases = [
   ["customerSubscriptionsRevokeCancellation", { customerId: 1, subscriptionId: 2 }, "DELETE", "/commerce/customers/1/subscriptions/2/cancellation"],
   ["shippingClassesList", {}, "GET", "/commerce/shipping-classes"],
   ["shippingClassesGet", { id: 1 }, "GET", "/commerce/shipping-classes/1"],
-  ["invoicesCreate", { data: {} }, "POST", "/commerce/invoices"],
+  ["invoicesCreate", { data: { billingAddress: { firstName: "Ann", lastName: "Peeters", street: "Meir", number: "1", postalCode: "2000", city: "Antwerpen", country: "BE" }, lines: [{ title: "Consulting", quantity: 1, unitAmount: 100 }] } }, "POST", "/commerce/invoices"],
   ["invoicesUpdate", { id: 1, data: {} }, "PATCH", "/commerce/invoices/1"],
   ["invoicesDownloadPdf", { id: 1 }, "GET", "/commerce/invoices/1/pdf"],
   ["paymentsList", {}, "GET", "/commerce/payments"],
@@ -90,6 +91,8 @@ const operationCases = [
   ["userPasskeysCreate", { userId: 7, challengeId: "c", credential: { id: "x" } }, "POST", "/users/7/passkeys"],
   ["userPasskeysUpdate", { userId: 7, id: 3, name: "Laptop" }, "PATCH", "/users/7/passkeys/3"],
   ["userPasskeysDelete", { userId: 7, id: 3 }, "DELETE", "/users/7/passkeys/3"],
+  ["graphqlQuery", { query: "{ orders { nodes { id } } }" }, "POST", "/graphql"],
+  ["workflowRunsStart", { workflow: "order-sync", input: { orderId: 1 } }, "POST", "/workflows/order-sync/runs"],
   ["translationsBulk", { data: { source_language: "en", target_languages: ["nl"], fields: [{ key: "title", source: "Hello" }] } }, "POST", "/translations/bulk"],
 ];
 
@@ -115,7 +118,7 @@ test("all added core operations construct the registered API method and path", a
   }
 
   assert.equal(seen.length, operationCases.length);
-  assert.equal(operationCases.length, 84);
+  assert.equal(operationCases.length, 87);
 });
 
 test("new operations encode deep filters, parse pagination, JSON bodies, and bytes", async () => {

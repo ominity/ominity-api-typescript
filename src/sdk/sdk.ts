@@ -13,6 +13,8 @@ import { Admins } from "./admins.js";
 import { Tracking } from "./tracking/index.js";
 import { MediaLibrary } from "./media-library.js";
 import { Translations } from "./translations.js";
+import { GraphQL } from "./graphql.js";
+import { Workflows } from "./workflows.js";
 import type { SDKOptions } from "../lib/config.js";
 import type {
   OminityModuleInput,
@@ -109,6 +111,17 @@ export class Ominity extends ClientSDK {
     return (this._translations ??= new Translations(this._options));
   }
 
+  private _graphql?: GraphQL;
+  /** GraphQL (`POST /graphql`); needs an API key. */
+  get graphql(): GraphQL {
+    return (this._graphql ??= new GraphQL(this._options));
+  }
+
+  private _workflows?: Workflows;
+  get workflows(): Workflows {
+    return (this._workflows ??= new Workflows(this._options));
+  }
+
   protected override _propagateLanguage(language: string | undefined): void {
     this._commerce?.setLanguage(language);
     this._cms?.setLanguage(language);
@@ -122,5 +135,7 @@ export class Ominity extends ClientSDK {
     this._admins?.setLanguage(language);
     this._mediaLibrary?.setLanguage(language);
     this._translations?.setLanguage(language);
+    this._graphql?.setLanguage(language);
+    this._workflows?.setLanguage(language);
   }
 }

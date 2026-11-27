@@ -15,9 +15,43 @@ export type GetCustomerSubscriptionResponse = Subscription;
 export const GetCustomerSubscriptionRequest$outboundSchema: z.ZodType<GetCustomerSubscriptionRequest> = z.object({ customerId: z.number().int(), id: z.number().int(), include: z.string().optional() });
 export const GetCustomerSubscriptionResponse$inboundSchema = Subscription$inboundSchema;
 
-export type CreateCustomerSubscriptionRequest = { customerId: number; data: Record<string, unknown> };
+/** An amount in a currency, e.g. `{ value: "29.00", currency: "EUR" }`. */
+export type SubscriptionAmountInput = { value: string | number; currency: string };
+
+/**
+ * A subscription granted without an order (migrated, or given by an
+ * administrator). Nothing is billed until `dueAt`.
+ */
+export type CreateCustomerSubscriptionInput = {
+    productId: number;
+    intervalId: number;
+    recurringAmount: SubscriptionAmountInput;
+    /** Whether `recurringAmount` includes tax. */
+    recurringAmountType: "inclusive" | "exclusive";
+    /** The first billing's amount when it differs; same currency as `recurringAmount`. */
+    firstAmount?: SubscriptionAmountInput | null | undefined;
+    /** `active` (default) or `pending`. */
+    status?: "active" | "pending" | undefined;
+    /** First billing date (`YYYY-MM-DD`). */
+    dueAt: string;
+    autoRenew?: boolean | undefined;
+    isPausable?: boolean | undefined;
+    maxIntervals?: number | null | undefined;
+    /** Record the time before `dueAt` as a trial of this many days (1-365). */
+    trialDays?: number | null | undefined;
+    /** Internal note for administrators. */
+    note?: string | null | undefined;
+    /** Why the subscription is created without an order; recorded in the audit log. */
+    reason: string;
+};
+
+/**
+ * Create a subscription for the customer. Needs an admin API key with the
+ * `subscriptions.edit` scope; customers subscribe by ordering instead.
+ */
+export type CreateCustomerSubscriptionRequest = { customerId: number; data: CreateCustomerSubscriptionInput };
 export type CreateCustomerSubscriptionResponse = Subscription;
-export const CreateCustomerSubscriptionRequest$outboundSchema: z.ZodType<CreateCustomerSubscriptionRequest> = z.object({ customerId: z.number().int(), data: z.record(z.string(), z.unknown()) });
+export const CreateCustomerSubscriptionRequest$outboundSchema: z.ZodType<CreateCustomerSubscriptionRequest> = z.object({ customerId: z.number().int(), data: z.record(z.string(), z.unknown()) }) as unknown as z.ZodType<CreateCustomerSubscriptionRequest>;
 export const CreateCustomerSubscriptionResponse$inboundSchema = Subscription$inboundSchema;
 
 export type UpdateCustomerSubscriptionRequest = { customerId: number; id: number; data: { paused?: boolean | undefined } };

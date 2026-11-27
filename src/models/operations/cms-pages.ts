@@ -3,7 +3,6 @@
  */
 
 import * as z from "zod/v4";
-import { remap as remap$ } from "../../lib/primitives.js";
 import { buildPaginated, Paginated } from "../pagination.js";
 import { Page, Page$inboundSchema } from "../cms/page.js";
 import { PageComponent, PageComponent$inboundSchema } from "../cms/page-component.js";
@@ -19,6 +18,15 @@ export type ListPagesRequest = {
      * Filter by published status.
      */
     filterPublished?: boolean | undefined;
+    /**
+     * Any other filters, e.g. `{ search: "about", createdAt: { gte: "2026-01-01" } }`
+     * (`filter[search]=about&filter[createdAt][gte]=...`).
+     */
+    filter?: Record<string, unknown> | undefined;
+    /**
+     * Sort, e.g. `-publishedAt`.
+     */
+    sort?: string | undefined;
     /**
      * Include related resources.
      */
@@ -41,14 +49,11 @@ export const ListPagesRequest$outboundSchema: z.ZodType<
 > = z.object({
     filterSlug: z.string().optional(),
     filterPublished: z.boolean().optional(),
+    filter: z.record(z.string(), z.unknown()).optional(),
+    sort: z.string().optional(),
     include: z.string().optional(),
     page: z.number().optional(),
     limit: z.number().optional(),
-}).transform((v) => {
-    return remap$(v, {
-        filterSlug: "filter[slug]",
-        filterPublished: "filter[published]",
-    });
 });
 
 /** @internal */

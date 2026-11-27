@@ -9,4 +9,6 @@ export * from "./sdk/modules.js";
 export * from "./sdk/sdk.js";
 export * from "./sdk/media-library.js";
 export * from "./sdk/translations.js";
+export * from "./sdk/graphql.js";
+export * from "./sdk/workflows.js";
 export * from "./sdk/tracking/index.js";

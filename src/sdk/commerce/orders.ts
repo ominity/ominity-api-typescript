@@ -56,11 +56,14 @@ export class Orders extends ClientSDK {
     }
 
     /**
-     * Update order.
+     * Update an order: contact and company details, addresses, sales channel,
+     * language and status (`silent` skips the status automations). Needs an
+     * admin API key with the `commerce.orders.view` and `commerce.orders.edit`
+     * scopes.
      */
     async update(
         id: string,
-        data: Record<string, any>,
+        data: operations.UpdateOrderInput | Record<string, any>,
         options?: RequestOptions,
     ): Promise<operations.UpdateOrderResponse> {
         return unwrapAsync(ordersUpdate(

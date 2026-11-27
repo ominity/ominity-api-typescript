@@ -38,10 +38,18 @@ export class Invoices extends ClientSDK {
         ));
     }
 
+    /**
+     * Create a draft invoice (`issue: true` issues it right away). Needs an admin API key with the
+     * `commerce.invoices.view` and `commerce.invoices.edit` scopes.
+     */
     async create(request: operations.CreateInvoiceRequest, options?: RequestOptions): Promise<operations.CreateInvoiceResponse> {
         return unwrapAsync(invoicesCreate(this, request, options));
     }
 
+    /**
+     * Change a draft invoice; `lines` replaces its lines. Needs an admin API key with the
+     * `commerce.invoices.view` and `commerce.invoices.edit` scopes.
+     */
     async update(request: operations.UpdateInvoiceRequest, options?: RequestOptions): Promise<operations.UpdateInvoiceResponse> {
         return unwrapAsync(invoicesUpdate(this, request, options));
     }

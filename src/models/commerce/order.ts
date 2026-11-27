@@ -35,7 +35,8 @@ export type Order = {
     vatAmount: CurrencyAmount;
     totalAmount: CurrencyAmount;
     promotionCodes: Array<string>;
-    shippingMethodId: number | null;
+    /** UUID of the shipping method. */
+    shippingMethodId: string | null;
     isTaxExempt: boolean;
     notes: string;
     updatedAt: string;
@@ -72,7 +73,7 @@ export const Order$inboundSchema: z.ZodType<Order> = z.object({
     vatAmount: CurrencyAmount$inboundSchema,
     totalAmount: CurrencyAmount$inboundSchema,
     promotionCodes: z.array(z.string()),
-    shippingMethodId: z.number().nullable(),
+    shippingMethodId: z.union([z.string(), z.number()]).transform(String).nullable(),
     isTaxExempt: z.boolean(),
     notes: z.string(),
     updatedAt: z.string(),

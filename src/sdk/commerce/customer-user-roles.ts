@@ -28,6 +28,7 @@ export class CustomerUserRoles extends ClientSDK {
     return unwrapAsync(customerUserRolesGet(this, request, options));
   }
 
+  /** Needs an admin API key with the `commerce.customers.edit` scope. */
   async create(
     request: operations.CreateCustomerUserRoleRequest,
     options?: RequestOptions,
@@ -35,6 +36,7 @@ export class CustomerUserRoles extends ClientSDK {
     return unwrapAsync(customerUserRolesCreate(this, request, options));
   }
 
+  /** Needs an admin API key with the `commerce.customers.edit` scope. */
   async update(
     request: operations.UpdateCustomerUserRoleRequest,
     options?: RequestOptions,
@@ -42,6 +44,7 @@ export class CustomerUserRoles extends ClientSDK {
     return unwrapAsync(customerUserRolesUpdate(this, request, options));
   }
 
+  /** Needs an admin API key with the `commerce.customers.edit` scope. */
   async delete(
     request: operations.DeleteCustomerUserRoleRequest,
     options?: RequestOptions,

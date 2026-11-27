@@ -5,9 +5,10 @@
 import * as z from "zod/v4";
 import { remap as remap$ } from "../../lib/primitives.js";
 import { HalLinks, HalLinks$inboundSchema } from "../hal.js";
+import { resourceName } from "../common/resource-name.js";
 
 export type SocialProviderUser = {
-    resource: "socialprovider_user";
+    resource: "social_provider_user";
     id: number;
     providerId: number;
     userId?: number | null;
@@ -22,7 +23,7 @@ export type SocialProviderUser = {
 
 /** @internal */
 export const SocialProviderUser$inboundSchema: z.ZodType<SocialProviderUser> = z.object({
-    resource: z.literal("socialprovider_user"),
+    resource: resourceName("social_provider_user", "socialprovider_user"),
     id: z.number().int(),
     providerId: z.number().int(),
     userId: z.number().int().nullable().optional(),

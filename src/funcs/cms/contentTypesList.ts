@@ -3,7 +3,7 @@
  */
 
 import { ClientSDK, RequestOptions } from "../../lib/sdks.js";
-import { encodeFormQuery } from "../../lib/encodings.js";
+import { encodeDeepObjectQuery, encodeFormQuery, queryJoin } from "../../lib/encodings.js";
 
 import * as M from "../../lib/matchers.js";
 import { safeParse } from "../../lib/schemas.js";
@@ -81,7 +81,7 @@ async function $do(
 
     const path = "/cms/content-types";
 
-    const query = encodeFormQuery({
+    const query = queryJoin(encodeFormQuery({
         "filter[id]": payload?.filterId,
         "filter[name_singular]": payload?.filterNameSingular,
         "filter[name_plural]": payload?.filterNamePlural,
@@ -91,7 +91,7 @@ async function $do(
         sort: payload?.sort,
         page: payload?.page,
         limit: payload?.limit,
-    });
+    }), payload?.filter ? encodeDeepObjectQuery({ filter: payload.filter }) : undefined);
 
     const headers = new Headers();
 
@@ -158,6 +158,7 @@ async function $do(
         M.jsonErr("4XX", errors.ErrorResponse$inboundSchema, {
             ctype: "application/json",
         }),
+        M.jsonErr("4XX", errors.ErrorResponse$inboundSchema),
         M.fail("4XX"),
         M.fail("5XX"),
     )(response, req, { extraFields: responseFields });

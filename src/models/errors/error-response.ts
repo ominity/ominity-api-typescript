@@ -13,6 +13,27 @@ import {
 } from "./error-response-links.js";
 
 /**
+ * One problem with a list request's `filter`, `sort`, `include`, `limit` or
+ * `page` parameter, as returned in `errors` on a 400 response.
+ */
+export type ErrorResponseQueryError = {
+  /** The parameter, e.g. `filter[total]` or `sort`. */
+  parameter: string;
+  /**
+   * Stable reason: `unknown_filter`, `unknown_sort`, `unknown_include`,
+   * `unknown_relation`, `operator_not_allowed`, `invalid_value`, `forbidden`,
+   * `limit_exceeded` or `invalid_structure`.
+   */
+  code: string;
+  /** Human-readable description of the problem. */
+  message: string;
+  /** The names that are allowed instead, when the API lists them. */
+  allowed?: string[] | undefined;
+  /** The closest allowed name ("did you mean"), e.g. `totalAmount`. */
+  suggestion?: string | undefined;
+};
+
+/**
  * An error response object.
  */
 export type ErrorResponseData = {
@@ -38,6 +59,10 @@ export type ErrorResponseData = {
    */
   fields?: Record<string, string[]> | undefined;
   /**
+   * Every problem with the query parameters of a list request (400 responses).
+   */
+  queryErrors?: ErrorResponseQueryError[] | undefined;
+  /**
    * Seconds to wait before trying again, on a 429 (the `Retry-After` header says the same).
    */
   retryAfter?: number | undefined;
@@ -53,6 +78,8 @@ export class ErrorResponse extends OminityError {
   detail: string;
   code?: string | undefined;
   fields?: Record<string, string[]> | undefined;
+  /** Every problem with the query parameters of a list request (400 responses). */
+  queryErrors?: ErrorResponseQueryError[] | undefined;
   retryAfter?: number | undefined;
   links: ErrorResponseLinks;
 
@@ -73,6 +100,7 @@ export class ErrorResponse extends OminityError {
     this.detail = err.detail;
     if (err.code != null) this.code = err.code;
     if (err.fields != null) this.fields = err.fields;
+    if (err.queryErrors != null) this.queryErrors = err.queryErrors;
     if (err.retryAfter != null) this.retryAfter = err.retryAfter;
     this.links = err.links;
 
@@ -80,30 +108,72 @@ export class ErrorResponse extends OminityError {
   }
 }
 
+const DEFAULT_ERROR_LINKS: ErrorResponseLinks = {
+  documentation: {
+    href: "https://docs.ominity.com/overview/handling-errors",
+    type: "text/html",
+  },
+};
+
 const ErrorResponseFieldsSchema = z.record(z.string(), z.array(z.string()));
+
+const ErrorResponseQueryErrorSchema: z.ZodType<ErrorResponseQueryError> = z.object({
+  parameter: z.string(),
+  code: z.string(),
+  message: z.string(),
+  allowed: z.array(z.string()).optional(),
+  suggestion: z.string().optional(),
+}).loose() as unknown as z.ZodType<ErrorResponseQueryError>;
 
 /** @internal */
 export const ErrorResponse$inboundSchema: z.ZodType<
   ErrorResponse,
   unknown
 > = z.object({
-  status: types.number(),
-  title: types.string(),
-  detail: types.string(),
+  // Filled from the HTTP response when a body leaves them out (GraphQL and workflow run errors).
+  status: types.number().optional(),
+  title: types.string().optional(),
+  detail: types.string().optional(),
   code: z.optional(z.string()),
   fields: z.optional(ErrorResponseFieldsSchema),
-  errors: z.optional(ErrorResponseFieldsSchema),
+  // 422: messages per field. 400 on lists: query parameter problems. GraphQL: `[{message}]`.
+  errors: z.optional(z.union([
+    ErrorResponseFieldsSchema,
+    z.array(ErrorResponseQueryErrorSchema),
+    z.array(z.object({ message: z.string() }).loose()),
+  ])),
   retryAfter: z.optional(types.number()),
-  _links: z.lazy(() => ErrorResponseLinks$inboundSchema),
+  // A few endpoints (workflow runs, GraphQL) answer errors without links.
+  _links: z.lazy(() => ErrorResponseLinks$inboundSchema).optional().transform((links) => links ?? DEFAULT_ERROR_LINKS),
   request$: z.custom<Request>(x => x instanceof Request),
   response$: z.custom<Response>(x => x instanceof Response),
   body$: z.string(),
 }).transform((v) => {
-  // The API sends validation messages as `errors`.
   const { errors, ...rest } = v;
-  const remapped = remap$({ ...rest, fields: rest.fields ?? errors }, {
+  let fields = rest.fields;
+  let queryErrors: ErrorResponseQueryError[] | undefined;
+  let messages: string[] = [];
+  if (Array.isArray(errors)) {
+    if (errors.every((e) => "parameter" in e && "code" in e)) {
+      queryErrors = errors as ErrorResponseQueryError[];
+    } else {
+      messages = errors.map((e) => e.message);
+    }
+  } else if (errors != null) {
+    fields ??= errors;
+  }
+
+  const status = rest.status ?? v.response$.status;
+  const remapped = remap$({
+    ...rest,
+    status,
+    title: rest.title ?? (v.response$.statusText || `Error ${status}`),
+    detail: rest.detail ?? (messages.length > 0 ? messages.join(" ") : "An error occurred."),
+    ...(fields != null ? { fields } : {}),
+    ...(queryErrors != null ? { queryErrors } : {}),
+  }, {
     "_links": "links",
-  });
+  }) as ErrorResponseData;
 
   return new ErrorResponse(remapped, {
     request: v.request$,
@@ -119,6 +189,7 @@ export type ErrorResponse$Outbound = {
   detail: string;
   code?: string | undefined;
   fields?: Record<string, string[]> | undefined;
+  errors?: Record<string, string[]> | ErrorResponseQueryError[] | undefined;
   retryAfter?: number | undefined;
   _links: ErrorResponseLinks$Outbound;
 };
@@ -136,6 +207,7 @@ export const ErrorResponse$outboundSchema: z.ZodType<
       detail: data.detail,
       code: data.code,
       fields: data.fields,
+      errors: data.queryErrors ?? data.fields,
       retryAfter: data.retryAfter,
       _links: data.links,
     };
