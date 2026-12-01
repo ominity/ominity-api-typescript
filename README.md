@@ -454,6 +454,11 @@ Most changes are additive. Check these when you upgrade:
   `commerce.orders.update` (details, addresses, status, `silent`), `commerce.customerSubscriptions.create`,
   `cms.pages.getComponent` / `getComponentField`, `graphql.query`, `workflows.runs.start`. Their inputs are typed
   (`CreateInvoiceInput`, `UpdateOrderInput`, `CreateCustomerSubscriptionInput`).
+- **Phone numbers.** A user has a `phone` (international format, E.164) and `phoneVerifiedAt`. Set it with
+  `users.update({ id, body: { phone: "+32470123456" } })` (`null` removes it; a changed number is unverified), text a
+  code with `users.phone.sendVerification({ id, ipAddress })` and confirm it with `users.phone.verify({ id, code })`,
+  which returns the user with `phoneVerifiedAt` set. Both answer 422 with the reason (no number, already verified,
+  texts unavailable, sent too recently, wrong or expired code).
 - **`resource` names.** The SDK returns the API's names: `cart_item` (was typed `cartitem`),
   `social_provider_user`, `social_provider_link`, `payment_method_issuer`. Responses with the old spellings are
   still accepted. Module records (blog, bookings, forms, knowledgebase) carry full names such as `blog_post`,

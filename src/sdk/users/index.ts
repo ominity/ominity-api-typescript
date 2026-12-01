@@ -19,6 +19,7 @@ import { UserLogins } from "./logins.js";
 import { UserMfaMethods } from "./mfa-methods.js";
 import { UserOAuthAccounts } from "./oauth-accounts.js";
 import { UserPasskeys } from "./passkeys.js";
+import { UserPhone } from "./phone.js";
 import { UserRecoveryCodes } from "./recovery-codes.js";
 
 export class Users extends ClientSDK {
@@ -28,6 +29,7 @@ export class Users extends ClientSDK {
   private _mfaMethods?: UserMfaMethods;
   private _recoveryCodes?: UserRecoveryCodes;
   private _passkeys?: UserPasskeys;
+  private _phone?: UserPhone;
 
   get logins(): UserLogins {
     return (this._logins ??= new UserLogins(this._options));
@@ -51,6 +53,11 @@ export class Users extends ClientSDK {
 
   get passkeys(): UserPasskeys {
     return (this._passkeys ??= new UserPasskeys(this._options));
+  }
+
+  /** Verify the user's phone number with a texted code. */
+  get phone(): UserPhone {
+    return (this._phone ??= new UserPhone(this._options));
   }
 
   async list(

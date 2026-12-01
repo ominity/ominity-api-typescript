@@ -84,6 +84,8 @@ const operationCases = [
   ["mediaLibrarySource", { path: "image.jpg" }, "GET", "/media-library/items/source"],
   ["mediaLibraryDownload", { data: { items: [{ path: "image.jpg", type: "file" }] } }, "POST", "/media-library/downloads"],
   ["usersSendEmailCode", { email: "person@example.test" }, "POST", "/users/email-codes"],
+  ["usersSendPhoneVerification", { id: 7 }, "POST", "/users/7/phone/verification"],
+  ["usersVerifyPhone", { id: 7, code: "123456" }, "POST", "/users/7/phone/verify"],
   ["usersCreatePasskeySignInChallenge", { origin: "https://app.example.test" }, "POST", "/users/passkeys/challenge"],
   ["userPasskeysList", { userId: 7 }, "GET", "/users/7/passkeys"],
   ["userPasskeysGet", { userId: 7, id: 3 }, "GET", "/users/7/passkeys/3"],
@@ -118,7 +120,7 @@ test("all added core operations construct the registered API method and path", a
   }
 
   assert.equal(seen.length, operationCases.length);
-  assert.equal(operationCases.length, 87);
+  assert.equal(operationCases.length, 89);
 });
 
 test("new operations encode deep filters, parse pagination, JSON bodies, and bytes", async () => {
@@ -252,6 +254,38 @@ test("enabling SMS sends the phone number; other methods send no body", async ()
   await sdk.users.mfaMethods.enable({ id: 7, method: "email" }, noRetries);
   assert.deepEqual(sent[0], { path: "/api/v1/users/7/mfa-methods/sms/enable", type: "application/json", body: '{"phone":"+32470123456"}' });
   assert.equal(sent[1].body, "");
+});
+
+test("a user's phone number is set, texted a code and verified", async () => {
+  const sent = [];
+  const responses = [
+    new Response(JSON.stringify({ resource: "user", id: 7, phone: "+32470123456", phoneVerifiedAt: null }), { status: 200, headers: { "content-type": "application/hal+json" } }),
+    new Response(JSON.stringify({ expiresAt: "2026-12-01T10:10:00+00:00" }), { status: 202, headers: { "content-type": "application/json" } }),
+    new Response(JSON.stringify({ resource: "user", id: 7, phone: "+32470123456", phoneVerifiedAt: "2026-12-01T10:02:00+00:00" }), { status: 200, headers: { "content-type": "application/hal+json" } }),
+  ];
+  const sdk = new api.Ominity({
+    serverURL: "https://example.test/api",
+    httpClient: new api.HTTPClient({
+      fetcher: async (request) => {
+        sent.push({ method: request.method, path: new URL(request.url).pathname, body: await request.text() });
+        return responses.shift();
+      },
+    }),
+  });
+
+  const updated = await sdk.users.update({ id: 7, body: { phone: "+32 470 12 34 56" } }, noRetries);
+  assert.equal(updated.phone, "+32470123456");
+  assert.equal(updated.phoneVerifiedAt, null);
+
+  assert.deepEqual(await sdk.users.phone.sendVerification({ id: 7, ipAddress: "203.0.113.10" }, noRetries), { expiresAt: "2026-12-01T10:10:00+00:00" });
+  const verified = await sdk.users.phone.verify({ id: 7, code: "123456" }, noRetries);
+  assert.equal(verified.phoneVerifiedAt, "2026-12-01T10:02:00+00:00");
+
+  assert.deepEqual(sent, [
+    { method: "PATCH", path: "/api/v1/users/7", body: '{"phone":"+32 470 12 34 56"}' },
+    { method: "POST", path: "/api/v1/users/7/phone/verification", body: '{"ipAddress":"203.0.113.10"}' },
+    { method: "POST", path: "/api/v1/users/7/phone/verify", body: '{"code":"123456"}' },
+  ]);
 });
 
 test("Subscription parses the corrected productId field", () => {

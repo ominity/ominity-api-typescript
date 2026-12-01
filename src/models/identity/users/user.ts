@@ -13,6 +13,10 @@ export type User = {
   firstName?: string;
   lastName?: string;
   email?: string;
+  /** Phone number in international format (E.164), e.g. "+32470123456". */
+  phone?: string | null;
+  /** When the phone number was verified with a texted code; null while unverified. */
+  phoneVerifiedAt?: string | null;
   avatar?: string | null;
   language?: string | null;
   isMfaEnabled?: boolean;
@@ -28,6 +32,8 @@ export const User$inboundSchema: z.ZodType<User> = z.object({
   firstName: z.string().optional(),
   lastName: z.string().optional(),
   email: z.string().optional(),
+  phone: z.string().nullable().optional(),
+  phoneVerifiedAt: z.string().nullable().optional(),
   avatar: z.string().nullable().optional(),
   language: z.string().nullable().optional(),
   isMfaEnabled: z.boolean().optional(),

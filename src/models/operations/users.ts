@@ -50,6 +50,11 @@ export type UserUpdateInput = {
   firstName?: string | undefined;
   lastName?: string | undefined;
   email?: string | undefined;
+  /**
+   * Phone number in international format, e.g. "+32470123456"; null removes it. A changed number is unverified until
+   * the user confirms a texted code (`users.phone.sendVerification()` / `users.phone.verify()`).
+   */
+  phone?: string | null | undefined;
   avatar?: string | null | undefined;
   language?: string | null | undefined;
   password?: string | undefined;
@@ -114,6 +119,7 @@ export const UpdateUserRequest$outboundSchema: z.ZodType<UpdateUserRequest> = z
       firstName: z.string().optional(),
       lastName: z.string().optional(),
       email: z.string().optional(),
+      phone: z.string().nullable().optional(),
       avatar: z.string().nullable().optional(),
       language: z.string().nullable().optional(),
       password: z.string().optional(),
