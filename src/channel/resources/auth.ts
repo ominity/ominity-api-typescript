@@ -110,7 +110,7 @@ export class Auth {
   }
 
   /** `POST auth/token` with any grant. */
-  token(request: TokenRequest, options?: RequestOptions): Promise<WithMeta<TokenResponse>> {
+  async token(request: TokenRequest, options?: RequestOptions): Promise<WithMeta<TokenResponse>> {
     return this.c.http.post("auth/token", tokenBody(this.c, request), options);
   }
 
