@@ -68,7 +68,7 @@ declare module "@ominity/api-typescript/module-kit" {
 | `OminityApiError` | The one error class |
 | `path`, `encodeQuery`, `listQuery`, `getQuery` | Encoding (`path` URL-encodes each interpolated segment) |
 | `ListParams`, `GetParams`, `RequestOptions`, `RequestSpec` | Parameters |
-| `HalResource`, `Money`, `PostalAddress`, `RouteRef`, `Id`, `Links` | Shared resource shapes |
+| `HalResource`, `Money`, `PostalAddress`, `RouteRef`, `RouteRefs`, `Id`, `Links` | Shared resource shapes |
 | `MODULE_KIT_VERSION`, `SDK_VERSION` | Versions |
 
 The kit follows semver with the SDK: additions in minors, removals only in a major. Declare the SDK as a peer

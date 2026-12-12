@@ -15,11 +15,14 @@ A new major with clients for the two new APIs. Upgrading: [UPGRADE-2.0.md](UPGRA
     visitor's IP and browser from a server.
   - A secret key is refused in a browser page.
   - The cart token is kept when a cart is created and sent with cart and order calls.
-  - Sign-in helpers: email code, passkeys, refresh, sign-out, and (as the platform adds them) password with MFA,
-    sign-up, email verification, password reset, social providers and the hosted sign-in page with PKCE.
-  - Every Channel API route of the platform: catalogue, cart, checkout, payments, orders, the account, customers,
-    addresses, invoices, billing links, content, GraphQL, and the Blog, Knowledgebase, Bookings, Subscriptions,
-    Affiliates and Partners modules; plus the routes the platform is adding now (marked in the code).
+  - Sign-in helpers: email code, passkeys, password with a second step (two-factor methods with hints, recovery
+    codes), refresh, sign-out, sign-up, email verification, password reset, social providers and the hosted
+    sign-in page with PKCE.
+  - Every Channel API route of the platform: catalogue, cart, checkout, payments and issuers, orders and their
+    cancellation, VAT number checks, the account and its security (password, phone, two-factor methods, recovery
+    codes, sign-ins), customers and their teams, roles, groups, mandates and payments, addresses, invoices,
+    billing links, content and page routes, tracking, GraphQL, and the Blog, Knowledgebase, Bookings,
+    Subscriptions (with changes of offer and seats), Affiliates and Partners modules.
 - `AdminClient` (`@ominity/api-typescript/admin`) for the Admin API: setup, authentication, errors and `whoami`.
 - `@ominity/api-typescript/module-kit`: a stable surface for module packages instead of deep imports.
 - Lists answer a page you can loop over with `for await`, following the next pages.

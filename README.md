@@ -90,6 +90,7 @@ const forVisitor = ominity.withContext({ accessToken: token, customer: 7, visito
 | `cartToken` | `Ominity-Cart-Token` | Sent on `commerce/carts/…` and `commerce/orders/…` only |
 | `preview` | `Ominity-Preview` | A storefront preview token |
 | `visitorIp`, `visitorAgent` | `Ominity-Visitor-IP`, `Ominity-Visitor-Agent` | With a secret key only (ignored with `pk_…`) |
+| `visitorId` | `Ominity-Visitor` | The tracking visitor id that `tracking.event()` answered |
 
 Change them later with `setAccessToken()`, `setLanguage()`, `setCurrency()`, `setCustomer()`, `setCartToken()`,
 `setPreview()`, or derive a client with `withContext()`.
@@ -129,7 +130,7 @@ const methods = await ominity.commerce.carts.shippingMethods(cart.id);
 
 const order = await ominity.commerce.carts.checkout(cart.id);         // Idempotency-Key generated
 const payment = await ominity.commerce.orders.payments.create(order.id, {
-  paymentMethodId: "ideal",
+  paymentMethodId: 3,                                   // an id of commerce.paymentMethods.list()
   redirectUrl: "https://shop.example.test/thanks",
 });
 location.href = payment._links?.checkout?.href ?? "/";
@@ -163,25 +164,35 @@ import { createPkcePair, createState, parseAuthorizeRedirect } from "@ominity/ap
 const { codeVerifier, codeChallenge } = await createPkcePair();
 const state = createState();
 sessionStorage.setItem("pkce", JSON.stringify({ codeVerifier, state }));
-location.href = ominity.auth.authorizeUrl({ channel: "web", redirectUri: "https://shop.example.test/callback", codeChallenge, state });
+location.href = ominity.auth.authorizeUrl({ channel: 1 /* the channel's id */, redirectUri: "https://shop.example.test/callback", codeChallenge, state });
 
 // On /callback:
 const { code, state: returned } = parseAuthorizeRedirect(location.href);
 const tokens = await ominity.auth.exchangeAuthorizationCode({ code: code!, redirectUri: "https://shop.example.test/callback", codeVerifier });
 
-// Password + MFA
+// Password + two-factor (when the channel allows passwords)
 try {
   await ominity.auth.signInWithPassword({ email, password });
 } catch (error) {
   if (error instanceof OminityApiError && error.code === "mfa_required" && error.mfa) {
+    // error.mfa.methods: [{ method: "authenticator", hint: null }, { method: "sms", hint: "•••• 56" }, { method: "recovery_code", hint: null }]
     await ominity.auth.sendMfaCode({ mfaToken: error.mfa.mfaToken, method: "sms" });
     await ominity.auth.completeMfa({ mfaToken: error.mfa.mfaToken, method: "sms", code: "123456" });
   }
 }
+
+// Sign-up never signs in: it answers 202 { emailVerification } (also for an address that has an account)
+const { emailVerification } = await ominity.auth.signUp({ email, password, firstName: "Ann" });
+// With verification, sign in with the emailed code (it confirms the address too)
+await ominity.auth.signInWithEmailCode({ email, code: "482913" });
+
+// Forgotten password: the link to redirectUrl carries token and uid
+await ominity.auth.requestPasswordReset({ email, redirectUrl: "https://shop.example.test/reset" });
+await ominity.auth.confirmPasswordReset({ token, uid, password: "a new password" });
 ```
 
-Also: `signUp`, `resendEmailVerification`, `confirmEmailVerification`, `requestPasswordReset`,
-`confirmPasswordReset`, `socialProviders.list()` / `.authorize()`, `invitation(token)`.
+Also: `resendEmailVerification`, `confirmEmailVerification` (`{ email, code }`), `socialProviders.list()` /
+`.authorize(provider, …)` (then `exchangeAuthorizationCode`), `invitation(token)`.
 
 ### Response metadata
 
@@ -238,31 +249,30 @@ Per-call options: `{ signal, headers, idempotencyKey, ifMatch, timeoutMs, retrie
 
 ### What the client covers
 
-Every Channel API route of the platform, plus the route contract of the client plan (§10) that is being built now.
-Methods on contract routes say so in their doc comment ("Source: route contract §10.x"); they answer 404 on an
-installation that does not have them yet.
+Every Channel API route of the platform and its modules (checked against the platform's route files and the
+resources' Channel API fields).
 
 | Namespace | Methods |
 | --- | --- |
 | client | `whoami()`, `preview()`, `request()`, `list()`, `use()`, `withContext()` |
 | `channel` | `get`, `languages`, `currencies`, `countries` |
 | `graphql` | `query` |
-| `auth` | `sendEmailCode`, `passkeyChallenge`, `token`, `signInWithEmailCode`, `signInWithPasskey`, `refreshToken`, `signOut`, `authorizeUrl`; §10: `signInWithPassword`, `sendMfaCode`, `completeMfa`, `exchangeAuthorizationCode`, `signUp`, `resendEmailVerification`, `confirmEmailVerification`, `requestPasswordReset`, `confirmPasswordReset`, `socialProviders.list/authorize`, `invitation` |
+| `auth` | `sendEmailCode`, `passkeyChallenge`, `token`, `signInWithEmailCode`, `signInWithPasskey`, `refreshToken`, `signOut`, `authorizeUrl`, `signInWithPassword`, `sendMfaCode`, `completeMfa`, `exchangeAuthorizationCode`, `signUp`, `resendEmailVerification`, `confirmEmailVerification`, `requestPasswordReset`, `confirmPasswordReset`, `socialProviders.list/authorize`, `invitation` |
 | `commerce.products` | `list`, `get`, `listOffers`, `getOffer` |
 | `commerce.categories`, `.productGroups`, `.reviews` | `list`, `get` |
 | `commerce.carts` | `create`, `get`, `update`, `shippingMethods`, `checkout`, `items.add/update/delete` |
-| `commerce.paymentMethods` | `list`; §10: `issuers` |
-| `commerce.orders` | `get`, `payments.create`; §10: `payments.list/get`, `cancel` |
-| `commerce.customers` | `get`, `orders`, `invoices`, `settings`, `updateSettings`, `billingAccount`, `addresses.*`, `billingLink.*`, `billingClients.*`; §10: `update`, `roles`, `groups`, `users.*`, `invitations.*`, `mandates.*`, `payments.*` |
+| `commerce.paymentMethods` | `list`, `issuers` |
+| `commerce.orders` | `get`, `payments.create`, `payments.list/get`, `cancel` |
+| `commerce.customers` | `get`, `orders`, `invoices`, `settings`, `updateSettings`, `billingAccount`, `addresses.*`, `billingLink.*`, `billingClients.*`, `update`, `roles`, `groups`, `users.*`, `invitations.*`, `mandates.*`, `payments.*` |
 | `commerce.invoices` | `get`, `pdf` |
-| `commerce` | §10: `customerPermissions`, `validateVatNumber` |
-| `cms` | `pages.list/get`, `menus.list/get`, `layouts.get`, `content.list/get`; §10: `routes.list/resolve` |
-| `account` | `get`, `update`, `customers`, `contactPreferences`, `updateContactPreferences`, `passkeys.list/challenge/create/rename/delete`; §10: `createCustomer`, `changePassword`, `sendPhoneVerification`, `verifyPhone`, `mfaMethods.*`, `recoveryCodes`, `regenerateRecoveryCodes`, `signIns`, `acceptInvitation` |
-| `tracking` | §10: `event` |
+| `commerce` | `customerPermissions`, `validateVatNumber` |
+| `cms` | `pages.list/get`, `menus.list/get`, `layouts.get`, `content.list/get`, `routes.list/resolve` |
+| `account` | `get`, `update`, `customers`, `contactPreferences`, `updateContactPreferences`, `passkeys.list/challenge/create/rename/delete`, `createCustomer`, `changePassword`, `sendPhoneVerification`, `verifyPhone`, `mfaMethods.*`, `recoveryCodes`, `regenerateRecoveryCodes`, `signIns`, `acceptInvitation` |
+| `tracking` | `event` (send `visitorId` back as the client's `visitorId`) |
 | `blog` | `posts`, `categories`, `tags` (`list`, `get`) |
 | `knowledgebase` | `articles.list/get/feedback`, `passages`, `categories`, `tags` |
 | `bookings` | `events`, `locations` (`list`, `get`), `occurrences`, `occurrence` |
-| `subscriptions` | `list`, `get`, `quoteCancellation`, `cancel`, `withdrawCancellation`; §10: `options`, `quoteChange`, `change`, `cancelChange` |
+| `subscriptions` | `list`, `get`, `quoteCancellation`, `cancel`, `withdrawCancellation`, `options`, `quoteChange`, `change`, `cancelChange` |
 | `affiliates`, `partners` | every route of the modules (customer-scoped) |
 
 Forms is a separate package: [`@ominity/api-module-forms`](https://www.npmjs.com/package/@ominity/api-module-forms).
