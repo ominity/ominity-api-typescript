@@ -1,0 +1,359 @@
+/**
+ * The modules that ship with every installation, under `/api/channel/v1/{alias}/…`
+ * (`modules/core/{Module}/routes/api/channel.php`). Forms has its own package, `@ominity/api-module-forms`.
+ */
+
+import type { WithMeta } from "../../kit/meta.js";
+import type { Page } from "../../kit/page.js";
+import { GetParams, getQuery, ListParams, path } from "../../kit/query.js";
+import type { EmptyResponse } from "../../kit/requester.js";
+import type { RequestOptions } from "../../kit/transport.js";
+import type { Id } from "../types/common.js";
+import type {
+  AffiliateRelationship,
+  BlogCategory,
+  BlogPost,
+  BlogTag,
+  BookingsEvent,
+  BookingsLocation,
+  BookingsOccurrence,
+  KnowledgebaseArticle,
+  KnowledgebaseCategory,
+  KnowledgebaseFeedback,
+  KnowledgebaseFeedbackInput,
+  KnowledgebasePassage,
+  KnowledgebaseTag,
+  ModuleBody,
+  Partner,
+  PartnerAccessGrant,
+  Subscription,
+  SubscriptionChange,
+} from "../types/modules.js";
+import type { ChannelInternals } from "./internals.js";
+
+/** List and get of one public module resource. */
+class ReadOnly<T> {
+  constructor(
+    private readonly c: ChannelInternals,
+    private readonly base: string,
+    private readonly key: string,
+  ) {}
+
+  list(params?: ListParams, options?: RequestOptions): Promise<Page<T>> {
+    return this.c.http.list(this.base, this.key, params, undefined, options);
+  }
+
+  get(id: Id, params?: GetParams, options?: RequestOptions): Promise<WithMeta<T>> {
+    return this.c.http.get(`${this.base}/${encodeURIComponent(String(id))}`, getQuery(params), options);
+  }
+}
+
+/** Blog: `blog/posts`, `blog/categories`, `blog/tags` (public). */
+export class Blog {
+  readonly posts: ReadOnly<BlogPost>;
+  readonly categories: ReadOnly<BlogCategory>;
+  readonly tags: ReadOnly<BlogTag>;
+
+  constructor(c: ChannelInternals) {
+    this.posts = new ReadOnly(c, "blog/posts", "blog_posts");
+    this.categories = new ReadOnly(c, "blog/categories", "blog_categories");
+    this.tags = new ReadOnly(c, "blog/tags", "blog_tags");
+  }
+}
+
+export class KnowledgebaseArticles extends ReadOnly<KnowledgebaseArticle> {
+  constructor(private readonly ch: ChannelInternals) {
+    super(ch, "knowledgebase/articles", "knowledgebase_articles");
+  }
+
+  /** `POST knowledgebase/articles/{article}/feedbacks` (limited per visitor). */
+  feedback(article: Id, input: KnowledgebaseFeedbackInput, options?: RequestOptions): Promise<WithMeta<KnowledgebaseFeedback>> {
+    return this.ch.http.post(path`knowledgebase/articles/${article}/feedbacks`, input, options);
+  }
+}
+
+/** Knowledgebase (public; a user token widens what is read). */
+export class Knowledgebase {
+  readonly articles: KnowledgebaseArticles;
+  readonly categories: ReadOnly<KnowledgebaseCategory>;
+  readonly tags: ReadOnly<KnowledgebaseTag>;
+
+  constructor(private readonly c: ChannelInternals) {
+    this.articles = new KnowledgebaseArticles(c);
+    this.categories = new ReadOnly(c, "knowledgebase/categories", "knowledgebase_categories");
+    this.tags = new ReadOnly(c, "knowledgebase/tags", "knowledgebase_tags");
+  }
+
+  /** `GET knowledgebase/passages?question=`: passages that answer a question. */
+  passages(question: string, params?: ListParams, options?: RequestOptions): Promise<Page<KnowledgebasePassage>> {
+    return this.c.http.list("knowledgebase/passages", "knowledgebase_passages", params, { question }, options);
+  }
+}
+
+/** Bookings (public): events, their occurrences, locations. Booking itself goes through the cart. */
+export class Bookings {
+  readonly events: ReadOnly<BookingsEvent>;
+  readonly locations: ReadOnly<BookingsLocation>;
+
+  constructor(private readonly c: ChannelInternals) {
+    this.events = new ReadOnly(c, "bookings/events", "bookings_events");
+    this.locations = new ReadOnly(c, "bookings/locations", "bookings_locations");
+  }
+
+  /** `GET bookings/events/{event}/occurrences`. */
+  occurrences(event: Id, params?: ListParams, options?: RequestOptions): Promise<Page<BookingsOccurrence>> {
+    return this.c.http.list(path`bookings/events/${event}/occurrences`, "bookings_event_occurrences", params, undefined, options);
+  }
+
+  /** `GET bookings/events/{event}/occurrences/{occurrence}`. */
+  occurrence(event: Id, occurrence: Id, params?: GetParams, options?: RequestOptions): Promise<WithMeta<BookingsOccurrence>> {
+    return this.c.http.get(path`bookings/events/${event}/occurrences/${occurrence}`, getQuery(params), options);
+  }
+}
+
+/** Subscriptions of a customer (user). */
+export class Subscriptions {
+  constructor(private readonly c: ChannelInternals) {}
+
+  /** `GET subscriptions/customers/{customer}`. */
+  list(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<Subscription>> {
+    return this.c.http.list(path`subscriptions/customers/${customer}`, "subscriptions", params, undefined, options);
+  }
+
+  /** `GET subscriptions/customers/{customer}/{subscription}`. */
+  get(customer: Id, subscription: Id, params?: GetParams, options?: RequestOptions): Promise<WithMeta<Subscription>> {
+    return this.c.http.get(path`subscriptions/customers/${customer}/${subscription}`, getQuery(params), options);
+  }
+
+  /** `POST …/{subscription}/cancellation` without a quote: a cancellation quote. */
+  quoteCancellation(customer: Id, subscription: Id, input: { timing?: "immediate" | "period_end" } = {}, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
+    return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/cancellation`, input, options);
+  }
+
+  /** `POST …/{subscription}/cancellation` with `quoteId`: schedules that quote. */
+  cancel(customer: Id, subscription: Id, input: { quoteId: Id }, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
+    return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/cancellation`, input, options);
+  }
+
+  /** `DELETE …/{subscription}/cancellation`: withdraws the cancellation. */
+  withdrawCancellation(customer: Id, subscription: Id, options?: RequestOptions): Promise<EmptyResponse> {
+    return this.c.http.delete(path`subscriptions/customers/${customer}/${subscription}/cancellation`, options);
+  }
+
+  /** `GET …/{subscription}/options`: change options (products, intervals). Source: route contract §10.4. */
+  options(customer: Id, subscription: Id, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.get(path`subscriptions/customers/${customer}/${subscription}/options`, undefined, options);
+  }
+
+  /** `POST …/{subscription}/changes/quote`. Source: route contract §10.4. */
+  quoteChange(customer: Id, subscription: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
+    return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/changes/quote`, input, options);
+  }
+
+  /** `POST …/{subscription}/changes`. Source: route contract §10.4. */
+  change(customer: Id, subscription: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
+    return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/changes`, input, options);
+  }
+
+  /** `DELETE …/{subscription}/changes/{change}`. Source: route contract §10.4. */
+  cancelChange(customer: Id, subscription: Id, change: Id, options?: RequestOptions): Promise<EmptyResponse> {
+    return this.c.http.delete(path`subscriptions/customers/${customer}/${subscription}/changes/${change}`, options);
+  }
+}
+
+/** Affiliates (user): a customer's affiliate, and a customer as an affiliate with its clients. Bodies are snake_case. */
+export class Affiliates {
+  constructor(private readonly c: ChannelInternals) {}
+
+  private base(customer: Id): string {
+    return path`affiliates/customers/${customer}`;
+  }
+
+  /** `GET affiliates/customers/{customer}/affiliate`. */
+  getAffiliate(customer: Id, options?: RequestOptions): Promise<WithMeta<AffiliateRelationship>> {
+    return this.c.http.get(`${this.base(customer)}/affiliate`, undefined, options);
+  }
+
+  /** `POST …/affiliate`. */
+  setAffiliate(customer: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<AffiliateRelationship>> {
+    return this.c.http.post(`${this.base(customer)}/affiliate`, input, options);
+  }
+
+  /** `DELETE …/affiliate`. */
+  removeAffiliate(customer: Id, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.delete(`${this.base(customer)}/affiliate`, options);
+  }
+
+  /** `GET …/affiliate/lookup`. */
+  lookupAffiliate(customer: Id, query: Record<string, string>, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.get(`${this.base(customer)}/affiliate/lookup`, query, options);
+  }
+
+  /** `GET …/affiliate/invitations`. */
+  invitations(customer: Id, options?: RequestOptions): Promise<Page<AffiliateRelationship>> {
+    return this.c.http.list(`${this.base(customer)}/affiliate/invitations`, "relationships", undefined, undefined, options);
+  }
+
+  /** `POST …/affiliate/invitations/{relationship}/accept`. */
+  acceptInvitation(customer: Id, relationship: Id, options?: RequestOptions): Promise<WithMeta<AffiliateRelationship>> {
+    return this.c.http.post(`${this.base(customer)}/affiliate/invitations/${encodeURIComponent(String(relationship))}/accept`, undefined, options);
+  }
+
+  /** `POST …/affiliate/invitations/{relationship}/decline`. */
+  declineInvitation(customer: Id, relationship: Id, options?: RequestOptions): Promise<WithMeta<AffiliateRelationship>> {
+    return this.c.http.post(`${this.base(customer)}/affiliate/invitations/${encodeURIComponent(String(relationship))}/decline`, undefined, options);
+  }
+
+  /** `GET …/affiliate-settlement`. */
+  settlement(customer: Id, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.get(`${this.base(customer)}/affiliate-settlement`, undefined, options);
+  }
+
+  /** `PUT …/affiliate-settlement`. */
+  updateSettlement(customer: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.put(`${this.base(customer)}/affiliate-settlement`, input, options);
+  }
+
+  /** `GET …/affiliate-clients`. */
+  listClients(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<AffiliateRelationship>> {
+    return this.c.http.list(`${this.base(customer)}/affiliate-clients`, "relationships", params, undefined, options);
+  }
+
+  /** `POST …/affiliate-clients` (`client_code` or `client_email`). */
+  addClient(customer: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.post(`${this.base(customer)}/affiliate-clients`, input, options);
+  }
+
+  /** `POST …/affiliate-clients/accounts`: creates a client account. */
+  createClientAccount(customer: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.post(`${this.base(customer)}/affiliate-clients/accounts`, input, options);
+  }
+
+  /** `POST …/affiliate-clients/accounts/{client}/owner-invitation`. */
+  inviteClientOwner(customer: Id, client: Id, input: ModuleBody = {}, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.post(`${this.base(customer)}/affiliate-clients/accounts/${encodeURIComponent(String(client))}/owner-invitation`, input, options);
+  }
+
+  /** `GET …/affiliate-clients/{relationship}`. */
+  getClient(customer: Id, relationship: Id, options?: RequestOptions): Promise<WithMeta<AffiliateRelationship>> {
+    return this.c.http.get(`${this.base(customer)}/affiliate-clients/${encodeURIComponent(String(relationship))}`, undefined, options);
+  }
+
+  /** `DELETE …/affiliate-clients/{relationship}`. */
+  removeClient(customer: Id, relationship: Id, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.delete(`${this.base(customer)}/affiliate-clients/${encodeURIComponent(String(relationship))}`, options);
+  }
+
+  /** `PUT …/affiliate-clients/{relationship}/billing`. */
+  updateClientBilling(customer: Id, relationship: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<AffiliateRelationship>> {
+    return this.c.http.put(`${this.base(customer)}/affiliate-clients/${encodeURIComponent(String(relationship))}/billing`, input, options);
+  }
+}
+
+/** Partners (user): a customer as a partner, and the partners with access to a customer. Bodies are snake_case. */
+export class Partners {
+  constructor(private readonly c: ChannelInternals) {}
+
+  private base(customer: Id): string {
+    return path`partners/customers/${customer}`;
+  }
+
+  private seg(id: Id): string {
+    return encodeURIComponent(String(id));
+  }
+
+  /** `GET partners/customers/{customer}/partner`. */
+  getPartner(customer: Id, options?: RequestOptions): Promise<WithMeta<Partner>> {
+    return this.c.http.get(`${this.base(customer)}/partner`, undefined, options);
+  }
+
+  /** `POST …/partner`: becomes a partner. */
+  becomePartner(customer: Id, input: ModuleBody = {}, options?: RequestOptions): Promise<WithMeta<Partner>> {
+    return this.c.http.post(`${this.base(customer)}/partner`, input, options);
+  }
+
+  /** `GET …/partner/access-grants`: grants the partner holds. */
+  listPartnerGrants(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<PartnerAccessGrant>> {
+    return this.c.http.list(`${this.base(customer)}/partner/access-grants`, "access_grants", params, undefined, options);
+  }
+
+  /** `POST …/partner/access-grants`: asks a client for access. */
+  requestAccess(customer: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<PartnerAccessGrant>> {
+    return this.c.http.post(`${this.base(customer)}/partner/access-grants`, input, options);
+  }
+
+  /** `GET …/partner/access-grants/{grant}`. */
+  getPartnerGrant(customer: Id, grant: Id, options?: RequestOptions): Promise<WithMeta<PartnerAccessGrant>> {
+    return this.c.http.get(`${this.base(customer)}/partner/access-grants/${this.seg(grant)}`, undefined, options);
+  }
+
+  /** `PUT …/partner/access-grants/{grant}/assignments`. */
+  assignPartnerGrant(customer: Id, grant: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<PartnerAccessGrant>> {
+    return this.c.http.put(`${this.base(customer)}/partner/access-grants/${this.seg(grant)}/assignments`, input, options);
+  }
+
+  /** `DELETE …/partner/access-grants/{grant}`. */
+  deletePartnerGrant(customer: Id, grant: Id, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.delete(`${this.base(customer)}/partner/access-grants/${this.seg(grant)}`, options);
+  }
+
+  /** `POST …/partner/clients`: creates a client account. */
+  createClient(customer: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.post(`${this.base(customer)}/partner/clients`, input, options);
+  }
+
+  /** `POST …/partner/clients/{client}/owner-invitation`. */
+  inviteClientOwner(customer: Id, client: Id, input: ModuleBody = {}, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.post(`${this.base(customer)}/partner/clients/${this.seg(client)}/owner-invitation`, input, options);
+  }
+
+  /** `GET …/access-grants`: partners with access to this customer. */
+  listGrants(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<PartnerAccessGrant>> {
+    return this.c.http.list(`${this.base(customer)}/access-grants`, "access_grants", params, undefined, options);
+  }
+
+  /** `POST …/access-grants`: grants a partner access. */
+  grantAccess(customer: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<PartnerAccessGrant>> {
+    return this.c.http.post(`${this.base(customer)}/access-grants`, input, options);
+  }
+
+  /** `GET …/access-grants/partner-lookup`. */
+  lookupPartner(customer: Id, query: Record<string, string>, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.get(`${this.base(customer)}/access-grants/partner-lookup`, query, options);
+  }
+
+  /** `GET …/access-grants/{grant}`. */
+  getGrant(customer: Id, grant: Id, options?: RequestOptions): Promise<WithMeta<PartnerAccessGrant>> {
+    return this.c.http.get(`${this.base(customer)}/access-grants/${this.seg(grant)}`, undefined, options);
+  }
+
+  /** `POST …/access-grants/{grant}/approve`. */
+  approveGrant(customer: Id, grant: Id, options?: RequestOptions): Promise<WithMeta<PartnerAccessGrant>> {
+    return this.c.http.post(`${this.base(customer)}/access-grants/${this.seg(grant)}/approve`, undefined, options);
+  }
+
+  /** `POST …/access-grants/{grant}/decline`. */
+  declineGrant(customer: Id, grant: Id, options?: RequestOptions): Promise<WithMeta<PartnerAccessGrant>> {
+    return this.c.http.post(`${this.base(customer)}/access-grants/${this.seg(grant)}/decline`, undefined, options);
+  }
+
+  /** `POST …/access-grants/{grant}/narrow`: `{ permissions: [...] }`. */
+  narrowGrant(customer: Id, grant: Id, input: { permissions: string[] }, options?: RequestOptions): Promise<WithMeta<PartnerAccessGrant>> {
+    return this.c.http.post(`${this.base(customer)}/access-grants/${this.seg(grant)}/narrow`, input, options);
+  }
+
+  /** `DELETE …/access-grants/{grant}`. */
+  deleteGrant(customer: Id, grant: Id, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.delete(`${this.base(customer)}/access-grants/${this.seg(grant)}`, options);
+  }
+
+  /** `GET …/access-request-policy`. */
+  accessRequestPolicy(customer: Id, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.get(`${this.base(customer)}/access-request-policy`, undefined, options);
+  }
+
+  /** `PUT …/access-request-policy`. */
+  updateAccessRequestPolicy(customer: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
+    return this.c.http.put(`${this.base(customer)}/access-request-policy`, input, options);
+  }
+}
