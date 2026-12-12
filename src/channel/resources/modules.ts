@@ -14,6 +14,10 @@ import type {
   BlogCategory,
   BlogPost,
   BlogTag,
+  Booking,
+  BookingParticipant,
+  BookingParticipantInput,
+  BookingRescheduleRequest,
   BookingsEvent,
   BookingsLocation,
   BookingsOccurrence,
@@ -93,7 +97,10 @@ export class Knowledgebase {
   }
 }
 
-/** Bookings (public): events, their occurrences, locations. Booking itself goes through the cart. */
+/**
+ * Bookings: events, their occurrences and locations (public), a customer account's bookings (user), and the reschedule
+ * link from the reschedule email (public, the token is the access). Booking itself goes through the cart.
+ */
 export class Bookings {
   readonly events: ReadOnly<BookingsEvent>;
   readonly locations: ReadOnly<BookingsLocation>;
@@ -101,6 +108,49 @@ export class Bookings {
   constructor(private readonly c: ChannelInternals) {
     this.events = new ReadOnly(c, "bookings/events", "bookingsEvents");
     this.locations = new ReadOnly(c, "bookings/locations", "bookingsLocations");
+  }
+
+  /** `GET bookings/customers/{customer}/bookings`: the customer's bookings (`bookings.bookings.view`). */
+  list(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<Booking>> {
+    return this.c.http.list(path`bookings/customers/${customer}/bookings`, "bookings", params, undefined, options);
+  }
+
+  /** `GET bookings/{booking}`. Include `eventOccurrence.event` and `participants` to show it in full. */
+  get(booking: Id, params?: GetParams, options?: RequestOptions): Promise<WithMeta<Booking>> {
+    return this.c.http.get(path`bookings/${booking}`, getQuery(params), options);
+  }
+
+  /**
+   * `POST bookings/{booking}/cancellation`: a pending or confirmed booking without an order, before its occurrence
+   * starts. 422 `booking.cancel_through_order` (cancel the order instead), `booking.not_cancellable` or
+   * `booking.occurrence_started`.
+   */
+  cancel(booking: Id, options?: RequestOptions): Promise<WithMeta<Booking>> {
+    return this.c.http.post(path`bookings/${booking}/cancellation`, {}, options);
+  }
+
+  /** `GET bookings/{booking}/participants`. */
+  participants(booking: Id, params?: ListParams, options?: RequestOptions): Promise<Page<BookingParticipant>> {
+    return this.c.http.list(path`bookings/${booking}/participants`, "bookingsParticipants", params, undefined, options);
+  }
+
+  /** `PATCH bookings/{booking}/participants/{participant}`; 422 `booking.not_editable` once the booking is closed. */
+  updateParticipant(booking: Id, participant: Id, input: BookingParticipantInput, options?: RequestOptions): Promise<WithMeta<BookingParticipant>> {
+    return this.c.http.patch(path`bookings/${booking}/participants/${participant}`, input, options);
+  }
+
+  /** `GET bookings/reschedule-requests/token/{token}`, with the booking to move embedded as `oldBooking`. */
+  rescheduleRequest(token: string, options?: RequestOptions): Promise<WithMeta<BookingRescheduleRequest>> {
+    return this.c.http.get(path`bookings/reschedule-requests/token/${token}`, undefined, options);
+  }
+
+  /**
+   * `POST bookings/reschedule-requests/token/{token}/complete`: moves the booking to another open occurrence of the
+   * same event. 422 `booking.reschedule_expired`, `booking.reschedule_closed`, `booking.reschedule_other_event`,
+   * `booking.same_occurrence` or `booking.occurrence_not_open`.
+   */
+  completeReschedule(token: string, eventOccurrenceId: string, options?: RequestOptions): Promise<WithMeta<BookingRescheduleRequest>> {
+    return this.c.http.post(path`bookings/reschedule-requests/token/${token}/complete`, { eventOccurrenceId }, options);
   }
 
   /** `GET bookings/events/{event}/occurrences`. */

@@ -21,8 +21,9 @@ A new major with clients for the two new APIs. Upgrading: [UPGRADE-2.0.md](UPGRA
   - Every Channel API route of the platform: catalogue, cart, checkout, payments and issuers, orders and their
     cancellation, VAT number checks, the account and its security (password, phone, two-factor methods, recovery
     codes, sign-ins), customers and their teams, roles, groups, mandates and payments, addresses, invoices,
-    billing links, content and page routes, tracking, GraphQL, and the Blog, Knowledgebase, Bookings,
-    Subscriptions (with changes of offer and seats), Affiliates and Partners modules.
+    billing links, content and page routes, tracking, GraphQL, and the Blog, Knowledgebase, Bookings (with a
+    customer's bookings, cancelling, participant details and the reschedule link), Subscriptions (with changes of
+    offer and seats), Affiliates and Partners modules.
 - `AdminClient` (`@ominity/api-typescript/admin`) for the Admin API: setup, authentication, errors and `whoami`.
 - `@ominity/api-typescript/module-kit`: a stable surface for module packages instead of deep imports.
 - Lists answer a page you can loop over with `for await`, following the next pages.

@@ -129,7 +129,8 @@ export interface BookingsEvent extends HalResource {
 }
 
 export interface BookingsOccurrence extends HalResource {
-  id: number;
+  /** A UUID. */
+  id: string;
   eventId: number;
   locationId: number | null;
   status: string;
@@ -145,6 +146,73 @@ export interface BookingsLocation extends HalResource {
   type: string;
   name: string;
   address: unknown;
+}
+
+/** A booking of a customer account. `status`: pending, confirmed, pending_reschedule, rescheduled, cancelled, completed. */
+export interface Booking extends HalResource {
+  id: number;
+  status: string;
+  eventId: number | null;
+  eventOccurrenceId: string;
+  number: string;
+  customerId: number | null;
+  orderId: number | null;
+  participantsCount: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+
+export interface BookingParticipantAddress {
+  street: string | null;
+  number: string | null;
+  additional: string | null;
+  postalCode: string | null;
+  city: string | null;
+  region: string | null;
+  /** ISO 3166-1 alpha-2. */
+  country: string | null;
+}
+
+export interface BookingParticipant extends HalResource {
+  id: number;
+  bookingId: number;
+  status: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  /** E.164. */
+  phone: string | null;
+  dateOfBirth: string | null;
+  address: BookingParticipantAddress;
+  customFields: Record<string, unknown>;
+  updatedAt: string;
+  createdAt: string;
+}
+
+/** Only the fields sent are changed. `phone` is international; `customFields` takes participant custom field keys. */
+export interface BookingParticipantInput {
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  /** YYYY-MM-DD. */
+  dateOfBirth?: string | null;
+  address?: Partial<BookingParticipantAddress>;
+  customFields?: Record<string, unknown>;
+}
+
+/** A request to move a booking to another date. `status`: pending, completed, cancelled, expired. */
+export interface BookingRescheduleRequest extends HalResource {
+  id: number;
+  status: string;
+  oldBookingId: number;
+  newBookingId: number | null;
+  reason: string | null;
+  tokenExpiresAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 
 export interface Subscription extends HalResource {

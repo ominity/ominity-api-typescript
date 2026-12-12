@@ -171,6 +171,13 @@ const routes = [
   ["bookings", (c) => c.bookings.occurrence(1, 2), "GET", "bookings/events/1/occurrences/2"],
   ["bookings", (c) => c.bookings.locations.list(), "GET", "bookings/locations"],
   ["bookings", (c) => c.bookings.locations.get(3), "GET", "bookings/locations/3"],
+  ["bookings", (c) => c.bookings.list(7), "GET", "bookings/customers/7/bookings"],
+  ["bookings", (c) => c.bookings.get(5), "GET", "bookings/5"],
+  ["bookings", (c) => c.bookings.cancel(5), "POST", "bookings/5/cancellation"],
+  ["bookings", (c) => c.bookings.participants(5), "GET", "bookings/5/participants"],
+  ["bookings", (c) => c.bookings.updateParticipant(5, 6, { lastName: "Maes" }), "PATCH", "bookings/5/participants/6"],
+  ["bookings", (c) => c.bookings.rescheduleRequest("abc"), "GET", "bookings/reschedule-requests/token/abc"],
+  ["bookings", (c) => c.bookings.completeReschedule("abc", "occ-1"), "POST", "bookings/reschedule-requests/token/abc/complete"],
   ["subscriptions", (c) => c.subscriptions.list(7), "GET", "subscriptions/customers/7"],
   ["subscriptions", (c) => c.subscriptions.get(7, 9), "GET", "subscriptions/customers/7/9"],
   ["subscriptions", (c) => c.subscriptions.quoteCancellation(7, 9, { timing: "period_end" }), "POST", "subscriptions/customers/7/9/cancellation"],
@@ -269,6 +276,8 @@ const embeddedKeys = [
   [(c) => c.commerce.customers.billingClients.list(7), "billingLinks"],
   [(c) => c.blog.posts.list(), "blogPosts"],
   [(c) => c.bookings.occurrences(3), "bookingsEventOccurrences"],
+  [(c) => c.bookings.list(7), "bookings"],
+  [(c) => c.bookings.participants(5), "bookingsParticipants"],
   [(c) => c.partners.listGrants(7), "accessGrants"],
 ];
 
