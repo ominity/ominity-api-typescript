@@ -43,52 +43,82 @@ export type TokenRequest =
     credential: string | Record<string, unknown>;
   })
   | (TokenBase & { grantType: "refresh_token"; refreshToken: string })
-  /** Source: route contract §10.1. */
+  /** When the channel allows passwords. */
   | (TokenBase & { grantType: "password"; email: string; password: string })
-  /** Source: route contract §10.1: `code` is a code of `method` or a recovery code. */
+  /** `method` is one of the challenge's methods; `recovery_code` takes a recovery code. */
   | (TokenBase & { grantType: "mfa"; mfaToken: string; method: string; code: string })
-  /** Source: route contract §10.1/§10.2: the code of the hosted sign-in or a social provider, with PKCE. */
+  /** The code of the hosted sign-in or a social provider, with PKCE (S256). */
   | (TokenBase & { grantType: "authorization_code"; code: string; redirectUri: string; codeVerifier: string });
 
-/** Source: route contract §10.1. */
 export interface SignUpInput {
   email: string;
-  /** Optional when the channel signs in without passwords. */
+  /** At least 8 characters. Required when the channel signs in with passwords; ignored when it doesn't. */
   password?: string | undefined;
   firstName?: string | undefined;
   lastName?: string | undefined;
+  /** One of the channel's languages; the request's language by default. */
   language?: string | undefined;
-  /** E.164. */
+  /** International format; stored in E.164. */
   phone?: string | undefined;
-  marketingConsent?: boolean | undefined;
+  /** Consent topics ticked on the form (keys or ids). */
+  marketingTopics?: Array<string | number> | undefined;
+  /** The consent wording the visitor saw. */
+  consentText?: string | undefined;
+  /** Where the link in the code email leads; on one of the channel's domains. */
+  redirectUrl?: string | undefined;
+}
+
+/**
+ * The answer of `POST auth/sign-up` (always 202, also for an address that already has an account). It never signs
+ * in: with `emailVerification` the address got a code (sign in with it through `grant_type=email_code`, or confirm it
+ * with `auth/email-verification/confirm`); without, sign in with the password.
+ */
+export interface SignUpResult {
+  emailVerification: boolean;
   [key: string]: unknown;
 }
 
-/** Source: route contract §10.1. */
+/** `POST auth/password-reset/confirm`: the link's `token` with its `uid` (or the `email`). */
+export type ConfirmPasswordResetInput =
+  | { token: string; uid: string; email?: undefined; password: string }
+  | { token: string; email: string; uid?: undefined; password: string };
+
+/** A social sign-in provider (installation-wide). Pass `provider` to `socialProviders.authorize()`. */
 export interface SocialProvider extends HalResource {
-  id: string;
+  id: number;
+  /** The provider key (`google`, `facebook`, …). */
+  provider: string;
   name: string;
-  icon?: string | null | undefined;
+  icon: string | null;
 }
 
-/** Source: route contract §10.1. */
 export interface SocialAuthorizeInput {
-  /** An allowed redirect URI of the storefront client. */
+  /** One of the storefront client's redirect URIs (exact match). */
   redirectUri: string;
+  /** BASE64URL(SHA256(code_verifier)). */
   codeChallenge: string;
-  state: string;
+  /** Returned unchanged with the code. */
+  state?: string | undefined;
   codeChallengeMethod?: "S256" | undefined;
   clientId?: string | undefined;
 }
 
-/** Source: route contract §10.1: where to send the visitor. */
-export interface SocialAuthorizeResponse extends HalResource {
+/** Where to send the visitor. */
+export interface SocialAuthorizeResponse {
   url: string;
+  [key: string]: unknown;
 }
 
-/** Source: route contract §10.1: what a customer invitation is for. */
+/** What a customer invitation is for (`GET auth/invitations/{token}`); nothing else about the customer. */
 export interface InvitationInfo extends HalResource {
-  customer?: { name: string; [key: string]: unknown } | undefined;
-  inviter?: { name: string; [key: string]: unknown } | undefined;
-  role?: { name: string; [key: string]: unknown } | null | undefined;
+  resource: "customer_user_invitation";
+  status: "pending" | "accepted" | "revoked" | "expired" | (string & {});
+  expiresAt: string | null;
+  makesOwner: boolean;
+  _embedded: {
+    customer: { name: string | null };
+    invitedBy: { name: string } | null;
+    role: { key: string; name: string; description: string } | null;
+    [key: string]: unknown;
+  };
 }

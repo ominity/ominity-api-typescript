@@ -13,14 +13,18 @@ export interface QueryProblem {
   suggestion?: string | undefined;
 }
 
-/**
- * The second step a password sign-in needs when the account has MFA (`401 mfa_required`).
- *
- * Source: the route contract of channel-api-clients.md §10.1 (not built in the platform when this was written).
- */
+/** A two-factor method a sign-in can finish with: `authenticator`, `email`, `sms` or `recovery_code`. */
+export interface MfaMethodOption {
+  method: "authenticator" | "email" | "sms" | "recovery_code" | (string & {});
+  /** Where a code goes (`•••• 56`), for `email` and `sms`. */
+  hint: string | null;
+}
+
+/** The second step a password sign-in needs when the account has two-factor methods (`401 mfa_required`). */
 export interface MfaChallenge {
+  /** Valid for 10 minutes, for this channel and storefront client; 5 wrong codes end it. */
   mfaToken: string;
-  methods: string[];
+  methods: MfaMethodOption[];
 }
 
 export type OminityErrorCode =
@@ -41,6 +45,7 @@ export type OminityErrorCode =
   | "invalid_grant"
   | "invalid_request"
   | "unsupported_grant_type"
+  | "email_not_verified"
   /** No answer: the connection failed. `status` is 0. */
   | "connection_error"
   /** No answer within `timeoutMs`. `status` is 0. */
@@ -92,7 +97,7 @@ export class OminityApiError extends Error {
   readonly requestId: string | undefined;
   /** Seconds to wait before trying again (429, 503). */
   readonly retryAfter: number | undefined;
-  /** Set on `mfa_required` (route contract §10.1). */
+  /** Set on `mfa_required`. */
   readonly mfa: MfaChallenge | undefined;
   /** The parsed body (or text) of the answer. */
   readonly body: unknown;
@@ -171,6 +176,14 @@ function num(value: unknown): number | undefined {
   return undefined;
 }
 
+function mfaMethodOption(value: unknown): MfaMethodOption {
+  if (value != null && typeof value === "object") {
+    const option = value as Record<string, unknown>;
+    return { method: String(option["method"] ?? ""), hint: str(option["hint"]) ?? null };
+  }
+  return { method: String(value), hint: null };
+}
+
 /**
  * Turns an error answer into an {@link OminityApiError}. Reads HAL problem documents
  * (`status`, `code`, `title`, `detail`, `errors`, `retryAfter`, `_links.documentation`) and OAuth errors of
@@ -203,9 +216,9 @@ export function errorFromResponse(response: Response, body: unknown): OminityApi
   let mfa: MfaChallenge | undefined;
   if (code === "mfa_required") {
     const token = str(doc["mfa_token"]) ?? str(doc["mfaToken"]);
-    const methods = doc["methods"] ?? doc["mfa_methods"] ?? doc["mfaMethods"];
+    const methods = doc["mfa_methods"] ?? doc["mfaMethods"] ?? doc["methods"];
     if (token) {
-      mfa = { mfaToken: token, methods: Array.isArray(methods) ? methods.map(String) : [] };
+      mfa = { mfaToken: token, methods: Array.isArray(methods) ? methods.map(mfaMethodOption) : [] };
     }
   }
 

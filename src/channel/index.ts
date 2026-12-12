@@ -13,7 +13,7 @@ export { AccountMfaMethods, AccountPasskeys, AccountResource } from "./resources
 export { Affiliates, Blog, Bookings, Knowledgebase, KnowledgebaseArticles, Partners, Subscriptions } from "./resources/modules.js";
 export type * from "./types/index.js";
 export { OminityApiError, OminityConfigurationError } from "../kit/errors.js";
-export type { MfaChallenge, OminityErrorCode, QueryProblem } from "../kit/errors.js";
+export type { MfaChallenge, MfaMethodOption, OminityErrorCode, QueryProblem } from "../kit/errors.js";
 export { Page } from "../kit/page.js";
 export type { CollectionLinks } from "../kit/page.js";
 export type { RateLimitInfo, ResponseContext, ResponseMeta, WithMeta } from "../kit/meta.js";

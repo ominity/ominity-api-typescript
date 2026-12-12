@@ -5,7 +5,7 @@
 export { AdminClient } from "./client.js";
 export type { AdminClientOptions, AdminKeyInfo } from "./client.js";
 export { OminityApiError, OminityConfigurationError } from "../kit/errors.js";
-export type { MfaChallenge, OminityErrorCode, QueryProblem } from "../kit/errors.js";
+export type { MfaChallenge, MfaMethodOption, OminityErrorCode, QueryProblem } from "../kit/errors.js";
 export { Page } from "../kit/page.js";
 export type { CollectionLinks, HalLink } from "../kit/page.js";
 export type { RateLimitInfo, ResponseContext, ResponseMeta, WithMeta } from "../kit/meta.js";

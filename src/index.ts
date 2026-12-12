@@ -16,7 +16,7 @@ export type * from "./channel/types/index.js";
 export type { AccessTokenInput, ChannelClient, ChannelClientOptions, ChannelContextInput } from "./channel/client.js";
 export type { AuthorizeUrlInput, PkcePair } from "./channel/pkce.js";
 export type { AdminClient, AdminClientOptions, AdminKeyInfo } from "./admin/client.js";
-export type { MfaChallenge, OminityApiError, OminityConfigurationError, OminityErrorCode, QueryProblem } from "./kit/errors.js";
+export type { MfaChallenge, MfaMethodOption, OminityApiError, OminityConfigurationError, OminityErrorCode, QueryProblem } from "./kit/errors.js";
 export type { CollectionLinks, Page } from "./kit/page.js";
 export type { RateLimitInfo, ResponseContext, ResponseMeta, WithMeta } from "./kit/meta.js";
 export type { GetParams, ListParams, QueryParams, QueryValue } from "./kit/query.js";

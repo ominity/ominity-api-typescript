@@ -1,9 +1,6 @@
 /**
- * `auth/…`: signing in, out and up.
- *
- * Built in the platform: `auth/email-codes`, `auth/passkeys/challenge`, `auth/token` (`email_code`, `passkey`,
- * `refresh_token`), `auth/sign-out`. Everything else here follows the route contract §10.1–§10.2 of
- * channel-api-clients.md and was not built when this was written.
+ * `auth/…`: signing in, out and up (`SignInController`, `SignUpController`, `SocialProvidersController`,
+ * `InvitationsController` of the platform).
  */
 
 import type { WithMeta } from "../../kit/meta.js";
@@ -13,10 +10,12 @@ import type { EmptyResponse } from "../../kit/requester.js";
 import type { RequestOptions } from "../../kit/transport.js";
 import { buildAuthorizeUrl } from "../pkce.js";
 import type {
+  ConfirmPasswordResetInput,
   EmailCodeSent,
   InvitationInfo,
   PasskeyChallenge,
   SignUpInput,
+  SignUpResult,
   SocialAuthorizeInput,
   SocialAuthorizeResponse,
   SocialProvider,
@@ -67,19 +66,19 @@ function tokenBody(c: ChannelInternals, request: TokenRequest): Record<string, u
 export class SocialProviders {
   constructor(private readonly c: ChannelInternals) {}
 
-  /** `GET auth/social-providers`: enabled providers of the channel. Source: route contract §10.1. */
+  /** `GET auth/social-providers`: the enabled providers (installation-wide). */
   list(options?: RequestOptions): Promise<Page<SocialProvider>> {
     return this.c.http.list("auth/social-providers", "social_providers", undefined, undefined, options);
   }
 
   /**
-   * `POST auth/social-providers/{provider}/authorize`: the provider URL to send the visitor to. The provider returns
-   * to Ominity, which redirects to `redirectUri` with a code for {@link Auth.exchangeAuthorizationCode}.
-   * Source: route contract §10.1.
+   * `POST auth/social-providers/{provider}/authorize` (`provider` is the key of the list, `google`): the provider URL
+   * to send the visitor to. The provider returns to Ominity, which redirects to `redirectUri` with `code` and `state`
+   * (or `error`: `access_denied`, `account_exists`, `sign_up_disabled`) for {@link Auth.exchangeAuthorizationCode}.
    */
   authorize(provider: string, input: SocialAuthorizeInput, options?: RequestOptions): Promise<WithMeta<SocialAuthorizeResponse>> {
     return this.c.http.post(path`auth/social-providers/${provider}/authorize`, {
-      client_id: input.clientId ?? this.c.clientId,
+      client_id: requireClientId(this.c, input.clientId),
       redirect_uri: input.redirectUri,
       code_challenge: input.codeChallenge,
       code_challenge_method: input.codeChallengeMethod ?? "S256",
@@ -133,24 +132,32 @@ export class Auth {
   }
 
   /**
-   * Signs in with a password. An account with MFA fails with `code === "mfa_required"` and `error.mfa`
-   * (`mfaToken`, `methods`); finish with {@link completeMfa}. Source: route contract §10.1.
+   * Signs in with a password (when the channel allows passwords). An account with two-factor methods fails with
+   * `code === "mfa_required"` and `error.mfa` (`mfaToken`, `methods` with hints); finish with {@link completeMfa}.
+   * An address that still has to be confirmed fails with `email_not_verified` (only after the right password).
    */
   signInWithPassword(input: { email: string; password: string; clientId?: string; scope?: string }, options?: RequestOptions): Promise<WithMeta<TokenResponse>> {
     return this.token({ grantType: "password", ...input }, options);
   }
 
-  /** `POST auth/mfa/send`: sends the code of an MFA method (sms, email). Source: route contract §10.1. */
-  sendMfaCode(input: { mfaToken: string; method: string }, options?: RequestOptions): Promise<EmptyResponse> {
-    return this.c.http.post("auth/mfa/send", { mfa_token: input.mfaToken, method: input.method }, options);
+  /**
+   * `POST auth/mfa/send` (202): sends the code of an `email` or `sms` method for an `mfaToken`, with the storefront
+   * client the sign-in started with. At most 5 codes per account in 15 minutes.
+   */
+  sendMfaCode(input: { mfaToken: string; method: string; clientId?: string }, options?: RequestOptions): Promise<EmptyResponse> {
+    return this.c.http.post("auth/mfa/send", {
+      client_id: requireClientId(this.c, input.clientId),
+      mfa_token: input.mfaToken,
+      method: input.method,
+    }, options);
   }
 
-  /** The second step of a password sign-in (a code of `method` or a recovery code). Source: route contract §10.1. */
+  /** The second step of a password sign-in: a code of `method`, or a recovery code with `method: "recovery_code"`. */
   completeMfa(input: { mfaToken: string; method: string; code: string; clientId?: string; scope?: string }, options?: RequestOptions): Promise<WithMeta<TokenResponse>> {
     return this.token({ grantType: "mfa", ...input }, options);
   }
 
-  /** Exchanges the code of the hosted sign-in or a social provider (PKCE). Source: route contract §10.1–§10.2. */
+  /** Exchanges the code of the hosted sign-in or a social provider (PKCE). */
   exchangeAuthorizationCode(
     input: { code: string; redirectUri: string; codeVerifier: string; clientId?: string },
     options?: RequestOptions,
@@ -159,8 +166,9 @@ export class Auth {
   }
 
   /**
-   * The hosted sign-in URL of a channel (`/sign-in/{channel}/authorize`) on this installation. Create the challenge
-   * with `createPkcePair()` and the state with `createState()`. Source: route contract §10.2.
+   * The hosted sign-in URL of a channel (`/sign-in/{channel}/authorize`, `channel` is its numeric id) on this
+   * installation. Create the challenge with `createPkcePair()` and the state with `createState()`; `ui_locales` in
+   * `params` picks the page's language.
    */
   authorizeUrl(input: { channel: string | number; redirectUri: string; codeChallenge: string; state: string; scope?: string; clientId?: string; params?: Record<string, string> }): string {
     return buildAuthorizeUrl({
@@ -180,32 +188,44 @@ export class Auth {
     return this.c.http.post("auth/sign-out", undefined, options);
   }
 
-  /** `POST auth/sign-up`. Source: route contract §10.1. */
-  signUp(input: SignUpInput, options?: RequestOptions): Promise<WithMeta<Record<string, unknown>>> {
+  /**
+   * `POST auth/sign-up`: always 202 `{ emailVerification }`, also for an address that has an account (it gets a
+   * sign-in code instead). Never answers tokens. 403 `sign_up.disabled` when the channel takes no new accounts.
+   */
+  signUp(input: SignUpInput, options?: RequestOptions): Promise<WithMeta<SignUpResult>> {
     return this.c.http.post("auth/sign-up", input, options);
   }
 
-  /** `POST auth/email-verification`: sends the verification email again. Source: route contract §10.1. */
+  /** `POST auth/email-verification` (202): emails the verification code again (to an account awaiting it). */
   resendEmailVerification(input: { email: string; redirectUrl?: string }, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.post("auth/email-verification", input, options);
   }
 
-  /** `POST auth/email-verification/confirm` with the token of the email. Source: route contract §10.1. */
-  confirmEmailVerification(input: { token: string; email?: string }, options?: RequestOptions): Promise<WithMeta<Record<string, unknown>>> {
+  /**
+   * `POST auth/email-verification/confirm` (204) with the emailed code. Signing in with the code
+   * ({@link signInWithEmailCode}) confirms the address too.
+   */
+  confirmEmailVerification(input: { email: string; code: string }, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.post("auth/email-verification/confirm", input, options);
   }
 
-  /** `POST auth/password-reset`: emails a link to one of the channel's domains. Source: route contract §10.1. */
-  requestPasswordReset(input: { email: string; redirectUrl?: string }, options?: RequestOptions): Promise<EmptyResponse> {
+  /**
+   * `POST auth/password-reset` (202): emails a link to `redirectUrl` (one of the channel's domains) with `token` and
+   * `uid` added. 403 when the channel signs in without passwords.
+   */
+  requestPasswordReset(input: { email: string; redirectUrl: string }, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.post("auth/password-reset", input, options);
   }
 
-  /** `POST auth/password-reset/confirm`: token + new password. Source: route contract §10.1. */
-  confirmPasswordReset(input: { token: string; email?: string; password: string }, options?: RequestOptions): Promise<EmptyResponse> {
+  /**
+   * `POST auth/password-reset/confirm` (204): the link's `token` and `uid` (or the `email`) with the new password.
+   * Signs the account out everywhere and confirms its address.
+   */
+  confirmPasswordReset(input: ConfirmPasswordResetInput, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.post("auth/password-reset/confirm", input, options);
   }
 
-  /** `GET auth/invitations/{token}`: what a customer invitation is for. Source: route contract §10.1. */
+  /** `GET auth/invitations/{token}`: what a customer invitation of this channel is for, and whether it is open. */
   invitation(token: string, options?: RequestOptions): Promise<WithMeta<InvitationInfo>> {
     return this.c.http.get(path`auth/invitations/${token}`, undefined, options);
   }

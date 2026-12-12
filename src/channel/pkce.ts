@@ -1,9 +1,8 @@
 /**
  * PKCE (RFC 7636) and the hosted sign-in URL.
  *
- * Source: route contract §10.2 of channel-api-clients.md: `GET /sign-in/{channel}/authorize` (a web page per channel,
- * not under `/api`), exchanged at `POST auth/token` with `grant_type=authorization_code`. Not built in the platform
- * when this was written.
+ * The hosted sign-in page is `GET /sign-in/{channel}/authorize` (a web page per channel, by its numeric id, not under
+ * `/api`); its code is exchanged at `POST auth/token` with `grant_type=authorization_code` (PKCE S256 only).
  */
 
 import { base64UrlEncode, randomBytes, sha256 } from "../kit/runtime.js";
