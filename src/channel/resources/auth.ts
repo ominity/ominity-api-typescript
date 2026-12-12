@@ -144,7 +144,7 @@ export class Auth {
    * `POST auth/mfa/send` (202): sends the code of an `email` or `sms` method for an `mfaToken`, with the storefront
    * client the sign-in started with. At most 5 codes per account in 15 minutes.
    */
-  sendMfaCode(input: { mfaToken: string; method: string; clientId?: string }, options?: RequestOptions): Promise<EmptyResponse> {
+  sendMfaCode(input: { mfaToken: string; method: string; clientId?: string | undefined }, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.post("auth/mfa/send", {
       client_id: requireClientId(this.c, input.clientId),
       mfa_token: input.mfaToken,

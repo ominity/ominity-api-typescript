@@ -69,7 +69,7 @@ export class AccountMfaMethods {
    * `POST account/mfa-methods/{method}` (201): starts adding `authenticator` (`details` has the QR code and secret),
    * `email` or `sms` (a code is sent; `sms` takes the number). The method is used once {@link confirm}ed.
    */
-  enable(method: string, input: { phone?: string } = {}, options?: RequestOptions): Promise<WithMeta<MfaMethod>> {
+  enable(method: string, input: { phone?: string | undefined } = {}, options?: RequestOptions): Promise<WithMeta<MfaMethod>> {
     return this.c.http.post(path`account/mfa-methods/${method}`, input, options);
   }
 
@@ -127,7 +127,7 @@ export class AccountResource {
    * `PATCH account/password` (204): signs the account out everywhere except this token. `currentPassword` is required
    * when the account has a password (wrong ones count: 5 in 15 minutes); without one a recent sign-in is needed.
    */
-  changePassword(input: { currentPassword?: string; password: string }, options?: RequestOptions): Promise<EmptyResponse> {
+  changePassword(input: { currentPassword?: string | undefined; password: string }, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.patch("account/password", input, options);
   }
 

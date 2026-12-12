@@ -83,7 +83,7 @@ export class Routes {
    * `GET cms/routes/resolve?path=`: the page a path leads to (without the domain or a language prefix; `/` is the home
    * page), as a route with `alternates` and `_embedded.page`. 404 when no visible page has the path.
    */
-  resolve(routePath: string, params?: { include?: string }, options?: RequestOptions): Promise<WithMeta<ResolvedRoute>> {
+  resolve(routePath: string, params?: { include?: string | undefined }, options?: RequestOptions): Promise<WithMeta<ResolvedRoute>> {
     return this.c.http.get("cms/routes/resolve", { path: routePath, include: params?.include }, options);
   }
 }
