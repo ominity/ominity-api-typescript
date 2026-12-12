@@ -112,6 +112,7 @@ export interface Invoice extends HalResource {
 }
 
 export interface CustomerSetting {
+  /** Dotted, camelCase per part (`documents.deliveryMethod`); the key to send to `updateSettings()`. */
   key: string;
   label: string;
   description: string | null;
@@ -228,7 +229,7 @@ export interface PhoneVerified {
 }
 
 /**
- * A two-factor method of the account (`user_mfa_methods`): the ones it has (on, or being set up) and the ones it can
+ * A two-factor method of the account (`userMfaMethods`): the ones it has (on, or being set up) and the ones it can
  * add (`isEnabled: false`, no dates).
  */
 export interface MfaMethod extends HalResource {
@@ -241,7 +242,7 @@ export interface MfaMethod extends HalResource {
   details?: { qrCode?: string; uri?: string; secret?: string; [key: string]: unknown } | null | undefined;
 }
 
-/** A recovery code (`user_recovery_codes`): masked except right after `regenerateRecoveryCodes()`. */
+/** A recovery code (`userRecoveryCodes`): masked except right after `regenerateRecoveryCodes()`. */
 export interface RecoveryCode extends HalResource {
   id: number;
   code: string;
@@ -252,10 +253,10 @@ export interface RecoveryCode extends HalResource {
 /** The answer of `POST account/recovery-codes` (201): the new codes, in full, the only time they are shown. */
 export interface RecoveryCodeList extends HalResource {
   count: number;
-  _embedded: { user_recovery_codes: RecoveryCode[]; [key: string]: unknown };
+  _embedded: { userRecoveryCodes: RecoveryCode[]; [key: string]: unknown };
 }
 
-/** A sign-in of the account (`user_logins`), newest first. */
+/** A sign-in of the account (`userLogins`), newest first. */
 export interface SignInActivity extends HalResource {
   id: number;
   channelId: number | null;
@@ -267,7 +268,7 @@ export interface SignInActivity extends HalResource {
   createdAt: string;
 }
 
-/** A member of a customer (`customer_users`). */
+/** A member of a customer (`customerUsers`). */
 export interface CustomerUser extends HalResource {
   userId: number;
   customerId: number;
@@ -283,7 +284,7 @@ export interface CustomerUser extends HalResource {
   createdAt: string;
 }
 
-/** An invitation to join a customer (`customer_user_invitations`). */
+/** An invitation to join a customer (`customerUserInvitations`). */
 export interface CustomerInvitation extends HalResource {
   id: number;
   customerId: number;
@@ -311,7 +312,7 @@ export interface CreateCustomerInvitationInput {
   language?: string | undefined;
 }
 
-/** A role the channel offers to customers (`customer_user_roles`). */
+/** A role the channel offers to customers (`customerUserRoles`). */
 export interface CustomerRole extends HalResource {
   id: number;
   key: string;
@@ -335,7 +336,7 @@ export interface CustomerPermission {
   [key: string]: unknown;
 }
 
-/** A group of a customer (`customer_groups`): names only. */
+/** A group of a customer (`customerGroups`): names only. */
 export interface CustomerGroup extends HalResource {
   id: number;
   name: string;

@@ -58,15 +58,15 @@ export class Blog {
   readonly tags: ReadOnly<BlogTag>;
 
   constructor(c: ChannelInternals) {
-    this.posts = new ReadOnly(c, "blog/posts", "blog_posts");
-    this.categories = new ReadOnly(c, "blog/categories", "blog_categories");
-    this.tags = new ReadOnly(c, "blog/tags", "blog_tags");
+    this.posts = new ReadOnly(c, "blog/posts", "blogPosts");
+    this.categories = new ReadOnly(c, "blog/categories", "blogCategories");
+    this.tags = new ReadOnly(c, "blog/tags", "blogTags");
   }
 }
 
 export class KnowledgebaseArticles extends ReadOnly<KnowledgebaseArticle> {
   constructor(private readonly ch: ChannelInternals) {
-    super(ch, "knowledgebase/articles", "knowledgebase_articles");
+    super(ch, "knowledgebase/articles", "knowledgebaseArticles");
   }
 
   /** `POST knowledgebase/articles/{article}/feedbacks` (limited per visitor). */
@@ -83,13 +83,13 @@ export class Knowledgebase {
 
   constructor(private readonly c: ChannelInternals) {
     this.articles = new KnowledgebaseArticles(c);
-    this.categories = new ReadOnly(c, "knowledgebase/categories", "knowledgebase_categories");
-    this.tags = new ReadOnly(c, "knowledgebase/tags", "knowledgebase_tags");
+    this.categories = new ReadOnly(c, "knowledgebase/categories", "knowledgebaseCategories");
+    this.tags = new ReadOnly(c, "knowledgebase/tags", "knowledgebaseTags");
   }
 
   /** `GET knowledgebase/passages?question=`: passages that answer a question. */
   passages(question: string, params?: ListParams, options?: RequestOptions): Promise<Page<KnowledgebasePassage>> {
-    return this.c.http.list("knowledgebase/passages", "knowledgebase_passages", params, { question }, options);
+    return this.c.http.list("knowledgebase/passages", "knowledgebasePassages", params, { question }, options);
   }
 }
 
@@ -99,13 +99,13 @@ export class Bookings {
   readonly locations: ReadOnly<BookingsLocation>;
 
   constructor(private readonly c: ChannelInternals) {
-    this.events = new ReadOnly(c, "bookings/events", "bookings_events");
-    this.locations = new ReadOnly(c, "bookings/locations", "bookings_locations");
+    this.events = new ReadOnly(c, "bookings/events", "bookingsEvents");
+    this.locations = new ReadOnly(c, "bookings/locations", "bookingsLocations");
   }
 
   /** `GET bookings/events/{event}/occurrences`. */
   occurrences(event: Id, params?: ListParams, options?: RequestOptions): Promise<Page<BookingsOccurrence>> {
-    return this.c.http.list(path`bookings/events/${event}/occurrences`, "bookings_event_occurrences", params, undefined, options);
+    return this.c.http.list(path`bookings/events/${event}/occurrences`, "bookingsEventOccurrences", params, undefined, options);
   }
 
   /** `GET bookings/events/{event}/occurrences/{occurrence}`. */
@@ -173,7 +173,7 @@ export class Subscriptions {
   }
 }
 
-/** Affiliates (user): a customer's affiliate, and a customer as an affiliate with its clients. Bodies are snake_case. */
+/** Affiliates (user): a customer's affiliate, and a customer as an affiliate with its clients. Bodies are camelCase. */
 export class Affiliates {
   constructor(private readonly c: ChannelInternals) {}
 
@@ -231,7 +231,7 @@ export class Affiliates {
     return this.c.http.list(`${this.base(customer)}/affiliate-clients`, "relationships", params, undefined, options);
   }
 
-  /** `POST …/affiliate-clients` (`client_code` or `client_email`). */
+  /** `POST …/affiliate-clients` (`clientCode` or `clientEmail`). */
   addClient(customer: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
     return this.c.http.post(`${this.base(customer)}/affiliate-clients`, input, options);
   }
@@ -262,7 +262,7 @@ export class Affiliates {
   }
 }
 
-/** Partners (user): a customer as a partner, and the partners with access to a customer. Bodies are snake_case. */
+/** Partners (user): a customer as a partner, and the partners with access to a customer. Bodies are camelCase. */
 export class Partners {
   constructor(private readonly c: ChannelInternals) {}
 
@@ -286,7 +286,7 @@ export class Partners {
 
   /** `GET …/partner/access-grants`: grants the partner holds. */
   listPartnerGrants(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<PartnerAccessGrant>> {
-    return this.c.http.list(`${this.base(customer)}/partner/access-grants`, "access_grants", params, undefined, options);
+    return this.c.http.list(`${this.base(customer)}/partner/access-grants`, "accessGrants", params, undefined, options);
   }
 
   /** `POST …/partner/access-grants`: asks a client for access. */
@@ -321,7 +321,7 @@ export class Partners {
 
   /** `GET …/access-grants`: partners with access to this customer. */
   listGrants(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<PartnerAccessGrant>> {
-    return this.c.http.list(`${this.base(customer)}/access-grants`, "access_grants", params, undefined, options);
+    return this.c.http.list(`${this.base(customer)}/access-grants`, "accessGrants", params, undefined, options);
   }
 
   /** `POST …/access-grants`: grants a partner access. */

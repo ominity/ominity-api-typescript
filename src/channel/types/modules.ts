@@ -262,5 +262,5 @@ export interface PartnerAccessGrant extends HalResource {
   createdAt: string;
 }
 
-/** An open-ended body or answer of a module endpoint (bodies of Affiliates and Partners are snake_case). */
+/** An open-ended body or answer of a module endpoint (camelCase, like every Channel API body). */
 export type ModuleBody = Record<string, unknown>;

@@ -81,7 +81,7 @@ const routes = [
   ["customers", (c) => c.commerce.customers.orders(7), "GET", "commerce/customers/7/orders"],
   ["customers", (c) => c.commerce.customers.invoices(7), "GET", "commerce/customers/7/invoices"],
   ["customers", (c) => c.commerce.customers.settings(7), "GET", "commerce/customers/7/settings"],
-  ["customers", (c) => c.commerce.customers.updateSettings(7, { document_delivery: "email" }), "PATCH", "commerce/customers/7/settings"],
+  ["customers", (c) => c.commerce.customers.updateSettings(7, { "documents.deliveryMethod": "email" }), "PATCH", "commerce/customers/7/settings"],
   ["customers", (c) => c.commerce.customers.billingAccount(7), "GET", "commerce/customers/7/billing-account"],
   ["customers", (c) => c.commerce.customers.addresses.list(7), "GET", "commerce/customers/7/addresses"],
   ["customers", (c) => c.commerce.customers.addresses.create(7, { street: "Meir", number: "1", postalCode: "2000", city: "Antwerpen", country: "BE" }), "POST", "commerce/customers/7/addresses"],
@@ -89,12 +89,12 @@ const routes = [
   ["customers", (c) => c.commerce.customers.addresses.update(7, 2, { city: "Gent" }), "PATCH", "commerce/customers/7/addresses/2"],
   ["customers", (c) => c.commerce.customers.addresses.delete(7, 2), "DELETE", "commerce/customers/7/addresses/2"],
   ["billing", (c) => c.commerce.customers.billingLink.get(7), "GET", "commerce/customers/7/billing-link"],
-  ["billing", (c) => c.commerce.customers.billingLink.create(7, { payer_email: "payer@example.test" }), "POST", "commerce/customers/7/billing-link"],
+  ["billing", (c) => c.commerce.customers.billingLink.create(7, { payerEmail: "payer@example.test" }), "POST", "commerce/customers/7/billing-link"],
   ["billing", (c) => c.commerce.customers.billingLink.delete(7), "DELETE", "commerce/customers/7/billing-link"],
   ["billing", (c) => c.commerce.customers.billingLink.acceptInvitation(7, 3), "POST", "commerce/customers/7/billing-link/invitations/3/accept"],
   ["billing", (c) => c.commerce.customers.billingLink.declineInvitation(7, 3), "POST", "commerce/customers/7/billing-link/invitations/3/decline"],
   ["billing", (c) => c.commerce.customers.billingClients.list(7, { status: "active" }), "GET", "commerce/customers/7/billing-clients", "status=active"],
-  ["billing", (c) => c.commerce.customers.billingClients.create(7, { customer_code: "C-1" }), "POST", "commerce/customers/7/billing-clients"],
+  ["billing", (c) => c.commerce.customers.billingClients.create(7, { customerCode: "C-1" }), "POST", "commerce/customers/7/billing-clients"],
   ["billing", (c) => c.commerce.customers.billingClients.get(7, 3), "GET", "commerce/customers/7/billing-clients/3"],
   ["billing", (c) => c.commerce.customers.billingClients.update(7, 3, { mode: "everything" }), "PATCH", "commerce/customers/7/billing-clients/3"],
   ["billing", (c) => c.commerce.customers.billingClients.delete(7, 3), "DELETE", "commerce/customers/7/billing-clients/3"],
@@ -181,7 +181,7 @@ const routes = [
   ["subscriptions", (c) => c.subscriptions.change(7, 9, { quoteId: 12 }), "POST", "subscriptions/customers/7/9/changes"],
   ["subscriptions", (c) => c.subscriptions.cancelChange(7, 9, 12), "DELETE", "subscriptions/customers/7/9/changes/12"],
   ["affiliates", (c) => c.affiliates.getAffiliate(7), "GET", "affiliates/customers/7/affiliate"],
-  ["affiliates", (c) => c.affiliates.setAffiliate(7, { affiliate_code: "A-1" }), "POST", "affiliates/customers/7/affiliate"],
+  ["affiliates", (c) => c.affiliates.setAffiliate(7, { affiliateCode: "A-1" }), "POST", "affiliates/customers/7/affiliate"],
   ["affiliates", (c) => c.affiliates.removeAffiliate(7), "DELETE", "affiliates/customers/7/affiliate"],
   ["affiliates", (c) => c.affiliates.lookupAffiliate(7, { code: "A-1" }), "GET", "affiliates/customers/7/affiliate/lookup", "code=A-1"],
   ["affiliates", (c) => c.affiliates.invitations(7), "GET", "affiliates/customers/7/affiliate/invitations"],
@@ -190,7 +190,7 @@ const routes = [
   ["affiliates", (c) => c.affiliates.settlement(7), "GET", "affiliates/customers/7/affiliate-settlement"],
   ["affiliates", (c) => c.affiliates.updateSettlement(7, { mode: "credit" }), "PUT", "affiliates/customers/7/affiliate-settlement"],
   ["affiliates", (c) => c.affiliates.listClients(7), "GET", "affiliates/customers/7/affiliate-clients"],
-  ["affiliates", (c) => c.affiliates.addClient(7, { client_code: "C-1" }), "POST", "affiliates/customers/7/affiliate-clients"],
+  ["affiliates", (c) => c.affiliates.addClient(7, { clientCode: "C-1" }), "POST", "affiliates/customers/7/affiliate-clients"],
   ["affiliates", (c) => c.affiliates.createClientAccount(7, { name: "Northwind" }), "POST", "affiliates/customers/7/affiliate-clients/accounts"],
   ["affiliates", (c) => c.affiliates.inviteClientOwner(7, 8), "POST", "affiliates/customers/7/affiliate-clients/accounts/8/owner-invitation"],
   ["affiliates", (c) => c.affiliates.getClient(7, 2), "GET", "affiliates/customers/7/affiliate-clients/2"],
@@ -199,14 +199,14 @@ const routes = [
   ["partners", (c) => c.partners.getPartner(7), "GET", "partners/customers/7/partner"],
   ["partners", (c) => c.partners.becomePartner(7), "POST", "partners/customers/7/partner"],
   ["partners", (c) => c.partners.listPartnerGrants(7), "GET", "partners/customers/7/partner/access-grants"],
-  ["partners", (c) => c.partners.requestAccess(7, { client_code: "C-1" }), "POST", "partners/customers/7/partner/access-grants"],
+  ["partners", (c) => c.partners.requestAccess(7, { clientCode: "C-1" }), "POST", "partners/customers/7/partner/access-grants"],
   ["partners", (c) => c.partners.getPartnerGrant(7, 3), "GET", "partners/customers/7/partner/access-grants/3"],
   ["partners", (c) => c.partners.assignPartnerGrant(7, 3, { assignments: [] }), "PUT", "partners/customers/7/partner/access-grants/3/assignments"],
   ["partners", (c) => c.partners.deletePartnerGrant(7, 3), "DELETE", "partners/customers/7/partner/access-grants/3"],
   ["partners", (c) => c.partners.createClient(7, { name: "Northwind" }), "POST", "partners/customers/7/partner/clients"],
   ["partners", (c) => c.partners.inviteClientOwner(7, 8), "POST", "partners/customers/7/partner/clients/8/owner-invitation"],
   ["partners", (c) => c.partners.listGrants(7), "GET", "partners/customers/7/access-grants"],
-  ["partners", (c) => c.partners.grantAccess(7, { partner_code: "P-1" }), "POST", "partners/customers/7/access-grants"],
+  ["partners", (c) => c.partners.grantAccess(7, { partnerCode: "P-1" }), "POST", "partners/customers/7/access-grants"],
   ["partners", (c) => c.partners.lookupPartner(7, { code: "P-1" }), "GET", "partners/customers/7/access-grants/partner-lookup", "code=P-1"],
   ["partners", (c) => c.partners.getGrant(7, 3), "GET", "partners/customers/7/access-grants/3"],
   ["partners", (c) => c.partners.approveGrant(7, 3), "POST", "partners/customers/7/access-grants/3/approve"],
@@ -236,14 +236,18 @@ for (const family of families) {
 
 /** Bodies of the sign-in, account and customer routes, as the platform's controllers validate them. */
 const bodies = [
-  [(c) => c.auth.sendMfaCode({ mfaToken: "m", method: "sms" }), { client_id: "client-1", mfa_token: "m", method: "sms" }],
+  [(c) => c.auth.sendMfaCode({ mfaToken: "m", method: "sms" }), { clientId: "client-1", mfaToken: "m", method: "sms" }],
   [(c) => c.auth.completeMfa({ mfaToken: "m", method: "recovery_code", code: "abcd-efgh" }), { grant_type: "mfa", client_id: "client-1", mfa_token: "m", method: "recovery_code", code: "abcd-efgh" }],
   [(c) => c.auth.exchangeAuthorizationCode({ code: "c", redirectUri: "https://shop.example.test/cb", codeVerifier: "v" }), { grant_type: "authorization_code", client_id: "client-1", code: "c", redirect_uri: "https://shop.example.test/cb", code_verifier: "v" }],
   [(c) => c.auth.signUp({ email: "a@example.test", password: "secret12", marketingTopics: ["newsletter"], consentText: "Yes" }), { email: "a@example.test", password: "secret12", marketingTopics: ["newsletter"], consentText: "Yes" }],
   [(c) => c.auth.confirmEmailVerification({ email: "a@example.test", code: "482913" }), { email: "a@example.test", code: "482913" }],
   [(c) => c.auth.confirmPasswordReset({ token: "t", uid: "u", password: "secret12" }), { token: "t", uid: "u", password: "secret12" }],
-  [(c) => c.auth.socialProviders.authorize("google", { redirectUri: "https://shop.example.test/cb", codeChallenge: "c" }), { client_id: "client-1", redirect_uri: "https://shop.example.test/cb", code_challenge: "c", code_challenge_method: "S256" }],
+  [(c) => c.auth.socialProviders.authorize("google", { redirectUri: "https://shop.example.test/cb", codeChallenge: "c" }), { clientId: "client-1", redirectUri: "https://shop.example.test/cb", codeChallenge: "c", codeChallengeMethod: "S256" }],
   [(c) => c.commerce.customers.users.update(7, 4, { roleId: 2 }), { roleId: 2 }],
+  [(c) => c.auth.socialProviders.authorize("google", { redirectUri: "https://shop.example.test/cb", codeChallenge: "c", state: "s", scope: "openid" }), { clientId: "client-1", redirectUri: "https://shop.example.test/cb", codeChallenge: "c", codeChallengeMethod: "S256", state: "s", scope: "openid" }],
+  [(c) => c.commerce.customers.billingLink.create(7, { payerEmail: "payer@example.test", mode: "everything" }), { payerEmail: "payer@example.test", mode: "everything" }],
+  [(c) => c.commerce.customers.billingClients.create(7, { customerEmail: "office@example.test" }), { customerEmail: "office@example.test" }],
+  [(c) => c.commerce.customers.updateSettings(7, { "documents.deliveryMethod": "peppol" }), { settings: { "documents.deliveryMethod": "peppol" } }],
   [(c) => c.subscriptions.change(7, 9, { quoteId: "q1", promotionCodes: ["WELCOME10"] }), { quoteId: "q1", promotionCodes: ["WELCOME10"] }],
 ];
 
@@ -252,6 +256,32 @@ test("request bodies match the platform", async () => {
     const { client, seen } = recording();
     await call(client);
     assert.deepEqual(JSON.parse(seen[0].body), expected);
+  }
+});
+
+/** Lists read their camelCase `_embedded` key, not another array of the answer. */
+const embeddedKeys = [
+  [(c) => c.account.recoveryCodes(), "userRecoveryCodes"],
+  [(c) => c.account.passkeys.list(), "userPasskeys"],
+  [(c) => c.auth.socialProviders.list(), "socialProviders"],
+  [(c) => c.commerce.paymentMethods.list(), "paymentMethods"],
+  [(c) => c.commerce.customers.users.list(7), "customerUsers"],
+  [(c) => c.commerce.customers.billingClients.list(7), "billingLinks"],
+  [(c) => c.blog.posts.list(), "blogPosts"],
+  [(c) => c.bookings.occurrences(3), "bookingsEventOccurrences"],
+  [(c) => c.partners.listGrants(7), "accessGrants"],
+];
+
+test("lists read the camelCase _embedded key", async () => {
+  for (const [call, key] of embeddedKeys) {
+    const client = new ChannelClient({
+      baseUrl: "https://shop.example.test",
+      key: "pk_test",
+      retries: false,
+      fetcher: async () => new Response(JSON.stringify({ _embedded: { other: [{ id: 0 }], [key]: [{ id: 1 }] }, count: 1, _links: {} }), { status: 200, headers: { "content-type": "application/hal+json" } }),
+    });
+    const page = await call(client);
+    assert.deepEqual(page.items.map((item) => item.id), [1], key);
   }
 });
 

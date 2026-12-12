@@ -68,7 +68,7 @@ export class SocialProviders {
 
   /** `GET auth/social-providers`: the enabled providers (installation-wide). */
   list(options?: RequestOptions): Promise<Page<SocialProvider>> {
-    return this.c.http.list("auth/social-providers", "social_providers", undefined, undefined, options);
+    return this.c.http.list("auth/social-providers", "socialProviders", undefined, undefined, options);
   }
 
   /**
@@ -78,11 +78,12 @@ export class SocialProviders {
    */
   authorize(provider: string, input: SocialAuthorizeInput, options?: RequestOptions): Promise<WithMeta<SocialAuthorizeResponse>> {
     return this.c.http.post(path`auth/social-providers/${provider}/authorize`, {
-      client_id: requireClientId(this.c, input.clientId),
-      redirect_uri: input.redirectUri,
-      code_challenge: input.codeChallenge,
-      code_challenge_method: input.codeChallengeMethod ?? "S256",
+      clientId: requireClientId(this.c, input.clientId),
+      redirectUri: input.redirectUri,
+      codeChallenge: input.codeChallenge,
+      codeChallengeMethod: input.codeChallengeMethod ?? "S256",
       state: input.state,
+      scope: input.scope,
     }, options);
   }
 }
@@ -108,7 +109,7 @@ export class Auth {
     return this.c.http.post("auth/passkeys/challenge", input, options);
   }
 
-  /** `POST auth/token` with any grant. */
+  /** `POST auth/token` with any grant. The token endpoint keeps OAuth 2's snake_case names (RFC 6749). */
   async token(request: TokenRequest, options?: RequestOptions): Promise<WithMeta<TokenResponse>> {
     return this.c.http.post("auth/token", tokenBody(this.c, request), options);
   }
@@ -146,8 +147,8 @@ export class Auth {
    */
   sendMfaCode(input: { mfaToken: string; method: string; clientId?: string | undefined }, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.post("auth/mfa/send", {
-      client_id: requireClientId(this.c, input.clientId),
-      mfa_token: input.mfaToken,
+      clientId: requireClientId(this.c, input.clientId),
+      mfaToken: input.mfaToken,
       method: input.method,
     }, options);
   }

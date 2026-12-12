@@ -39,7 +39,7 @@ export class Bookings {
 
   list(params?: ListParams, options?: RequestOptions): Promise<Page<BookingsEvent>> {
     // Paths are relative to /api/channel/v1/ and start with the module's alias.
-    return this.http.list("bookings/events", "bookings_events", params, undefined, options);
+    return this.http.list("bookings/events", "bookingsEvents", params, undefined, options);
   }
 
   get(event: number, options?: RequestOptions): Promise<WithMeta<BookingsEvent>> {

@@ -93,7 +93,7 @@ export class ProductGroups {
 
   /** `GET commerce/product-groups`. */
   list(params?: ListParams, options?: RequestOptions): Promise<Page<ProductGroup>> {
-    return this.c.http.list("commerce/product-groups", "product_groups", params, undefined, options);
+    return this.c.http.list("commerce/product-groups", "productGroups", params, undefined, options);
   }
 
   /** `GET commerce/product-groups/{productGroup}`. */
@@ -167,7 +167,7 @@ export class Carts {
 
   /** `GET commerce/carts/{cart}/shipping-methods`: the methods this cart can use. */
   shippingMethods(cart: string, options?: RequestOptions): Promise<Page<ShippingMethod>> {
-    return this.c.http.list(path`commerce/carts/${cart}/shipping-methods`, "shipping_methods", undefined, undefined, options);
+    return this.c.http.list(path`commerce/carts/${cart}/shipping-methods`, "shippingMethods", undefined, undefined, options);
   }
 
   /**
@@ -184,7 +184,7 @@ export class PaymentMethods {
 
   /** `GET commerce/payment-methods`: the channel's methods that apply. */
   list(options?: RequestOptions): Promise<Page<PaymentMethod>> {
-    return this.c.http.list("commerce/payment-methods", "payment_methods", undefined, undefined, options);
+    return this.c.http.list("commerce/payment-methods", "paymentMethods", undefined, undefined, options);
   }
 
   /**
@@ -279,7 +279,7 @@ export class CustomerBillingLink {
   }
 
   /** `POST commerce/customers/{customer}/billing-link`: invites a payer by email. */
-  create(customer: Id, input: { payer_email: string; mode?: "ordered_by_payer" | "everything" }, options?: RequestOptions): Promise<WithMeta<InvitationSent>> {
+  create(customer: Id, input: { payerEmail: string; mode?: "ordered_by_payer" | "everything" }, options?: RequestOptions): Promise<WithMeta<InvitationSent>> {
     return this.c.http.post(path`commerce/customers/${customer}/billing-link`, input, options);
   }
 
@@ -305,13 +305,13 @@ export class CustomerBillingClients {
 
   /** `GET commerce/customers/{customer}/billing-clients` (`status` filters). */
   list(customer: Id, params?: { status?: string }, options?: RequestOptions): Promise<Page<BillingLink>> {
-    return this.c.http.list(path`commerce/customers/${customer}/billing-clients`, "billing_links", undefined, { status: params?.status }, options);
+    return this.c.http.list(path`commerce/customers/${customer}/billing-clients`, "billingLinks", undefined, { status: params?.status }, options);
   }
 
   /** `POST commerce/customers/{customer}/billing-clients`: by customer code (a link) or email (an invitation). */
   create(
     customer: Id,
-    input: { customer_code?: string; customer_email?: string; mode?: "ordered_by_payer" | "everything" },
+    input: { customerCode?: string; customerEmail?: string; mode?: "ordered_by_payer" | "everything" },
     options?: RequestOptions,
   ): Promise<WithMeta<BillingLink | InvitationSent>> {
     return this.c.http.post(path`commerce/customers/${customer}/billing-clients`, input, options);
@@ -349,7 +349,7 @@ export class CustomerUsers {
 
   /** `GET commerce/customers/{customer}/users`. */
   list(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<CustomerUser>> {
-    return this.c.http.list(path`commerce/customers/${customer}/users`, "customer_users", params, undefined, options);
+    return this.c.http.list(path`commerce/customers/${customer}/users`, "customerUsers", params, undefined, options);
   }
 
   /** `PATCH commerce/customers/{customer}/users/{user}`: another role (`user` is the user id; not the owner). */
@@ -369,7 +369,7 @@ export class CustomerInvitations {
 
   /** `GET commerce/customers/{customer}/invitations`. */
   list(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<CustomerInvitation>> {
-    return this.c.http.list(path`commerce/customers/${customer}/invitations`, "customer_user_invitations", params, undefined, options);
+    return this.c.http.list(path`commerce/customers/${customer}/invitations`, "customerUserInvitations", params, undefined, options);
   }
 
   /**
@@ -466,7 +466,10 @@ export class Customers {
     return this.c.http.get(path`commerce/customers/${customer}/settings`, undefined, options);
   }
 
-  /** `PATCH commerce/customers/{customer}/settings`: `{ key: value }`, null for what applies without one. */
+  /**
+   * `PATCH commerce/customers/{customer}/settings`: `{ key: value }` with the keys of {@link settings} (camelCase per
+   * dotted part, `documents.deliveryMethod`), null for what applies without one.
+   */
   updateSettings(customer: Id, settings: Record<string, unknown>, options?: RequestOptions): Promise<WithMeta<CustomerSettings>> {
     return this.c.http.patch(path`commerce/customers/${customer}/settings`, { settings }, options);
   }
@@ -478,12 +481,12 @@ export class Customers {
 
   /** `GET commerce/customers/{customer}/roles`: the roles the channel offers. */
   roles(customer: Id, options?: RequestOptions): Promise<Page<CustomerRole>> {
-    return this.c.http.list(path`commerce/customers/${customer}/roles`, "customer_user_roles", undefined, undefined, options);
+    return this.c.http.list(path`commerce/customers/${customer}/roles`, "customerUserRoles", undefined, undefined, options);
   }
 
   /** `GET commerce/customers/{customer}/groups`: the customer's groups (names only). */
   groups(customer: Id, options?: RequestOptions): Promise<Page<CustomerGroup>> {
-    return this.c.http.list(path`commerce/customers/${customer}/groups`, "customer_groups", undefined, undefined, options);
+    return this.c.http.list(path`commerce/customers/${customer}/groups`, "customerGroups", undefined, undefined, options);
   }
 }
 

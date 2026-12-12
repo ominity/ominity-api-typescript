@@ -334,7 +334,7 @@ test("a list is a page whose async iterator follows the next links", async () =>
 });
 
 test("search is sent as filter[search]; an unpaginated list ends after one page", async () => {
-  const { client, seen } = recording({}, hal(collection("payment_methods", [{ id: "ideal" }])));
+  const { client, seen } = recording({}, hal(collection("paymentMethods", [{ id: "ideal" }])));
   const methods = await client.commerce.paymentMethods.list();
   assert.equal(methods.hasNextPage(), false);
   assert.deepEqual((await methods.all()).map((m) => m.id), ["ideal"]);

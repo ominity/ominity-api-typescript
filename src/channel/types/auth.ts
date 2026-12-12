@@ -95,10 +95,11 @@ export interface SocialProvider extends HalResource {
 export interface SocialAuthorizeInput {
   /** One of the storefront client's redirect URIs (exact match). */
   redirectUri: string;
-  /** BASE64URL(SHA256(code_verifier)). */
+  /** BASE64URL(SHA256(code verifier)). */
   codeChallenge: string;
   /** Returned unchanged with the code. */
   state?: string | undefined;
+  scope?: string | undefined;
   codeChallengeMethod?: "S256" | undefined;
   clientId?: string | undefined;
 }

@@ -33,7 +33,7 @@ export class AccountPasskeys {
 
   /** `GET account/passkeys`. */
   list(options?: RequestOptions): Promise<Page<Passkey>> {
-    return this.c.http.list("account/passkeys", "user_passkeys", undefined, undefined, options);
+    return this.c.http.list("account/passkeys", "userPasskeys", undefined, undefined, options);
   }
 
   /** `POST account/passkeys/challenge`: registration options (needs a sign-in of the last 10 minutes). */
@@ -62,7 +62,7 @@ export class AccountMfaMethods {
 
   /** `GET account/mfa-methods`: the methods the account has and the ones it can add. */
   list(options?: RequestOptions): Promise<Page<MfaMethod>> {
-    return this.c.http.list("account/mfa-methods", "user_mfa_methods", undefined, undefined, options);
+    return this.c.http.list("account/mfa-methods", "userMfaMethods", undefined, undefined, options);
   }
 
   /**
@@ -143,11 +143,11 @@ export class AccountResource {
 
   /** `GET account/recovery-codes`: the codes, masked; used ones have `usedAt`. */
   recoveryCodes(options?: RequestOptions): Promise<Page<RecoveryCode>> {
-    return this.c.http.list("account/recovery-codes", "user_recovery_codes", undefined, undefined, options);
+    return this.c.http.list("account/recovery-codes", "userRecoveryCodes", undefined, undefined, options);
   }
 
   /**
-   * `POST account/recovery-codes` (201): replaces the codes; the answer (`_embedded.user_recovery_codes`) is the only
+   * `POST account/recovery-codes` (201): replaces the codes; the answer (`_embedded.userRecoveryCodes`) is the only
    * time they are shown in full.
    */
   regenerateRecoveryCodes(options?: RequestOptions): Promise<WithMeta<RecoveryCodeList>> {
@@ -156,7 +156,7 @@ export class AccountResource {
 
   /** `GET account/sign-ins`: the account's sign-ins, newest first. */
   signIns(params?: ListParams, options?: RequestOptions): Promise<Page<SignInActivity>> {
-    return this.c.http.list("account/sign-ins", "user_logins", params, undefined, options);
+    return this.c.http.list("account/sign-ins", "userLogins", params, undefined, options);
   }
 
   /**

@@ -15,7 +15,7 @@ export interface ProductOffer extends HalResource {
   label: string | null;
   description: string | null;
   position: number;
-  /** Prices for the visitor (currency, tax display, customer). */
+  /** Prices for the visitor (currency, tax display, customer); keys are camelCase (`unitAmount`). */
   terms: Record<string, unknown> | null;
 }
 
@@ -206,6 +206,7 @@ export interface OrderLine {
   totalAmount: Money;
   vatRate: string | number;
   vatAmount: Money;
+  /** What the line was ordered with, keys in camelCase (`product.offerId`, `product.packSize`). */
   metadata: Record<string, unknown> | null;
   [key: string]: unknown;
 }
