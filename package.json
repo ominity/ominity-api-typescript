@@ -10,12 +10,14 @@
     "exports": {
       ".": "./src/index.ts",
       "./package.json": "./package.json",
+      "./channel": "./src/channel/index.ts",
+      "./admin": "./src/admin/index.ts",
+      "./module-kit": "./src/module-kit/index.ts",
+      "./legacy": "./src/legacy/index.ts",
       "./types": "./src/types/index.ts",
       "./models/errors": "./src/models/errors/index.ts",
       "./models": "./src/models/index.ts",
-      "./models/operations": "./src/models/operations/index.ts",
-      "./*.js": "./src/*.ts",
-      "./*": "./src/*.ts"
+      "./models/operations": "./src/models/operations/index.ts"
     }
   },
   "sideEffects": false,
@@ -52,6 +54,50 @@
       }
     },
     "./package.json": "./package.json",
+    "./channel": {
+      "import": {
+        "@ominity/api-typescript/source": "./src/channel/index.ts",
+        "types": "./dist/esm/channel/index.d.ts",
+        "default": "./dist/esm/channel/index.js"
+      },
+      "require": {
+        "types": "./dist/commonjs/channel/index.d.ts",
+        "default": "./dist/commonjs/channel/index.js"
+      }
+    },
+    "./admin": {
+      "import": {
+        "@ominity/api-typescript/source": "./src/admin/index.ts",
+        "types": "./dist/esm/admin/index.d.ts",
+        "default": "./dist/esm/admin/index.js"
+      },
+      "require": {
+        "types": "./dist/commonjs/admin/index.d.ts",
+        "default": "./dist/commonjs/admin/index.js"
+      }
+    },
+    "./module-kit": {
+      "import": {
+        "@ominity/api-typescript/source": "./src/module-kit/index.ts",
+        "types": "./dist/esm/module-kit/index.d.ts",
+        "default": "./dist/esm/module-kit/index.js"
+      },
+      "require": {
+        "types": "./dist/commonjs/module-kit/index.d.ts",
+        "default": "./dist/commonjs/module-kit/index.js"
+      }
+    },
+    "./legacy": {
+      "import": {
+        "@ominity/api-typescript/source": "./src/legacy/index.ts",
+        "types": "./dist/esm/legacy/index.d.ts",
+        "default": "./dist/esm/legacy/index.js"
+      },
+      "require": {
+        "types": "./dist/commonjs/legacy/index.d.ts",
+        "default": "./dist/commonjs/legacy/index.js"
+      }
+    },
     "./types": {
       "import": {
         "@ominity/api-typescript/source": "./src/types/index.ts",
@@ -94,28 +140,6 @@
       "require": {
         "types": "./dist/commonjs/models/operations/index.d.ts",
         "default": "./dist/commonjs/models/operations/index.js"
-      }
-    },
-    "./*.js": {
-      "import": {
-        "@ominity/api-typescript/source": "./src/*.ts",
-        "types": "./dist/esm/*.d.ts",
-        "default": "./dist/esm/*.js"
-      },
-      "require": {
-        "types": "./dist/commonjs/*.d.ts",
-        "default": "./dist/commonjs/*.js"
-      }
-    },
-    "./*": {
-      "import": {
-        "@ominity/api-typescript/source": "./src/*.ts",
-        "types": "./dist/esm/*.d.ts",
-        "default": "./dist/esm/*.js"
-      },
-      "require": {
-        "types": "./dist/commonjs/*.d.ts",
-        "default": "./dist/commonjs/*.js"
       }
     }
   },

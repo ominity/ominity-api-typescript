@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as api from "../dist/esm/index.js";
+import * as api from "../dist/esm/legacy/index.js";
 import { ErrorResponse } from "../dist/esm/models/errors/index.js";
 
 const noRetries = { retries: { strategy: "none" } };

@@ -3,14 +3,14 @@
   "version": "1.12.0",
   "exports": {
     ".": "./src/index.ts",
+    "./channel": "./src/channel/index.ts",
+    "./admin": "./src/admin/index.ts",
+    "./module-kit": "./src/module-kit/index.ts",
+    "./legacy": "./src/legacy/index.ts",
+    "./types": "./src/types/index.ts",
     "./models/errors": "./src/models/errors/index.ts",
     "./models": "./src/models/index.ts",
-    "./models/operations": "./src/models/operations/index.ts",
-    "./lib/config": "./src/lib/config.ts",
-    "./lib/http": "./src/lib/http.ts",
-    "./lib/retries": "./src/lib/retries.ts",
-    "./lib/sdks": "./src/lib/sdks.ts",
-    "./types": "./src/types/index.ts"
+    "./models/operations": "./src/models/operations/index.ts"
   },
   "publish": {
     "include": [
@@ -18,6 +18,8 @@
       "README.md",
       "RUNTIMES.md",
       "USAGE.md",
+      "UPGRADE-2.0.md",
+      "CHANGELOG.md",
       "jsr.json",
       "src/**/*.ts"
     ]
