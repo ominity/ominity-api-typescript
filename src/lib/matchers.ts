@@ -230,10 +230,13 @@ export function match<T, E>(
         break;
       }
 
-      // The API often returns HAL+JSON (`application/*+json`) for JSON payloads.
-      // Keep explicit content-type matchers strict, but allow default JSON
-      // matchers to accept any JSON-compatible media type.
-      if (!hasExplicitContentType && match.enc === "json" && isJsonLikeResponse(response)) {
+      // The API often returns HAL+JSON (`application/*+json`) for JSON payloads,
+      // and every error as `application/hal+json`. Default JSON matchers and
+      // matchers declared as plain `application/json` accept any JSON-compatible
+      // media type; other explicit content types stay strict.
+      const acceptsAnyJson = !hasExplicitContentType
+        || ctpattern?.toLowerCase().trim() === "application/json";
+      if (acceptsAnyJson && match.enc === "json" && isJsonLikeResponse(response)) {
         matcher = match;
         break;
       }
