@@ -6,7 +6,37 @@ This file defines the expected working rules for agents editing `@ominity/api-ty
 
 Keep the SDK consistent. New or updated endpoints must follow the existing architecture and typing model instead of introducing one-off patterns.
 
-## Architecture
+## 2.0 layout (Channel and Admin clients)
+
+Since 2.0 the package has two families of code:
+
+- **Channel / Admin clients** (new work goes here):
+  - `src/kit/*`: the shared request core (`Transport`, `Requester`, `Page`, `OminityApiError`, metadata, query
+    encoding, runtime helpers). No `zod`, no legacy imports except `lib/http.ts` (`HTTPClient`) and `lib/config.ts`.
+  - `src/channel/client.ts`: `ChannelClient` (credentials, context headers, cart token, modules).
+  - `src/channel/resources/*`: one class per family; each method is one call to `this.c.http.*` with the exact
+    platform path (`path\`…${id}\`` encodes segments). Doc comment: the method and path.
+  - `src/channel/types/*`: resource interfaces from the resource's `channelFields()`, extending `HalResource`.
+  - `src/admin/*`: `AdminClient`.
+  - `src/module-kit/index.ts`: the stable surface for module packages. Additions only within a major.
+  - `src/index.ts`: **types only** (C5). Never add a runtime export to the root.
+- **Legacy client** (`src/legacy/index.ts` re-exports `lib`, `funcs`, `sdk`, `models`): the rules below
+  (models / operations / funcs / sdk layers) apply to it only. It is frozen: bug fixes only.
+
+Rules for the new clients:
+
+1. Read the platform route first (`routes/api/channel.php`, `modules/*/*/routes/api/channel.php`) and the
+   resource's `channelFields()`; match path, method and body field names exactly (bodies are not renamed).
+2. A route that only exists in the route contract (`docs/architecture/channel-api-clients.md` §10) is marked
+   `Source: route contract §10.x` in its doc comment; drop the mark when the platform ships it.
+3. Lists return `Page<T>` with the collection's `_embedded` key; single resources `WithMeta<T>`; 204 `EmptyResponse`.
+4. Writes use `post` / `put` / `patch` / `delete` (they add `Idempotency-Key`); reads never send one.
+5. Every new method gets a line in `tests/channel-routes.test.mjs`; behaviour changes get a test in
+   `tests/channel-client.test.mjs`.
+6. Exports: `src/channel/index.ts` (values and types), `src/index.ts` (types), `package.json` `tshy.exports` and
+   `jsr.json` `exports` stay in sync when a subpath is added.
+
+## Architecture (legacy client)
 
 The package is split into four layers:
 
@@ -212,6 +242,7 @@ Every endpoint/model/function change must finish with:
 ```sh
 npm run lint
 npm run build
+npm test
 ```
 
 Do not claim the change is complete if either command fails.

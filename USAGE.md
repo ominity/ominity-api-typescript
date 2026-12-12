@@ -1,19 +1,19 @@
 <!-- Start SDK Example Usage [usage] -->
 ```typescript
-import { Ominity } from "@ominity/api-typescript";
+import { ChannelClient } from "@ominity/api-typescript/channel";
 
-const ominity = new Ominity({
-  serverURL: "https://tenant-a.ominity.com/api",
-  security: {
-    apiKey: process.env["OMINITY_API_KEY"] ?? "",
-    oAuth: process.env["OMINITY_OAUTH_TOKEN"] ?? "",
-  },
+const ominity = new ChannelClient({
+  baseUrl: "https://shop.example.test",
+  key: process.env["OMINITY_PUBLISHABLE_KEY"] ?? "",
   language: "en",
-  channelId: "web",
 });
 
 async function run() {
-  console.log(ominity);
+  const products = await ominity.commerce.products.list({ include: "offers" });
+
+  for await (const product of products) {
+    console.log(product.title);
+  }
 }
 
 run();

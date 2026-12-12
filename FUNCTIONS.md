@@ -11,7 +11,7 @@ error handling explicit in application code.
 ## Example
 
 ```typescript
-import { OminityCore, productsGet, productsList } from "@ominity/api-typescript";
+import { OminityCore, productsGet, productsList } from "@ominity/api-typescript/legacy";
 
 const client = new OminityCore({
   serverURL: "https://tenant-a.ominity.com/api",
