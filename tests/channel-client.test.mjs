@@ -257,10 +257,18 @@ test("OAuth errors of auth/token (application/json) are read too", async () => {
     error.code === "invalid_grant" && error.status === 400 && error.detail === "The code is not valid.");
 });
 
-test("mfa_required carries the MFA token and methods (route contract §10.1)", async () => {
-  const { client } = recording({ clientId: "client-1" }, hal({ status: 401, code: "mfa_required", title: "Unauthorized", detail: "A second step is needed.", mfa_token: "mfa_1", methods: ["totp", "sms"], _links: docs }, 401));
+test("mfa_required carries the MFA token and the methods with their hints", async () => {
+  const body = {
+    error: "mfa_required",
+    error_description: "Enter a code from one of your two-factor methods.",
+    message: "Enter a code from one of your two-factor methods.",
+    mfa_token: "mfa_1",
+    mfa_methods: [{ method: "authenticator", hint: null }, { method: "sms", hint: "•••• 56" }, { method: "recovery_code", hint: null }],
+  };
+  const { client } = recording({ clientId: "client-1" }, new Response(JSON.stringify(body), { status: 401, headers: { "content-type": "application/json" } }));
   await assert.rejects(client.auth.signInWithPassword({ email: "ann@example.test", password: "secret" }), (error) =>
-    error.code === "mfa_required" && error.mfa.mfaToken === "mfa_1" && error.mfa.methods.join() === "totp,sms");
+    error.code === "mfa_required" && error.status === 401 && error.mfa.mfaToken === "mfa_1"
+    && error.mfa.methods.map((m) => m.method).join() === "authenticator,sms,recovery_code" && error.mfa.methods[1].hint === "•••• 56");
 });
 
 test("a connection failure is an OminityApiError with status 0 after its retries", async () => {

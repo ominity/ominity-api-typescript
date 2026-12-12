@@ -12,7 +12,7 @@ function recording() {
     clientId: "client-1",
     retries: false,
     fetcher: async (request) => {
-      seen.push({ method: request.method, url: new URL(request.url), body: await request.clone().text() });
+      seen.push({ method: request.method, url: new URL(request.url), headers: request.headers, body: await request.clone().text() });
       return new Response(JSON.stringify({ _embedded: {}, count: 0, _links: {} }), { status: 200, headers: { "content-type": "application/hal+json" } });
     },
   });
@@ -20,8 +20,8 @@ function recording() {
 }
 
 /**
- * Every wrapped route: [family, call, method, path below /api/channel/v1, query?]. "§10" marks routes of the route
- * contract (channel-api-clients.md §10) that the platform did not have yet.
+ * Every wrapped route: [family, call, method, path below /api/channel/v1, query?], checked against the platform's
+ * `routes/api/channel.php` and the module route files.
  */
 const routes = [
   ["root", (c) => c.whoami(), "GET", "whoami"],
@@ -36,17 +36,17 @@ const routes = [
   ["auth", (c) => c.auth.passkeyChallenge({ origin: "https://shop.example.test" }), "POST", "auth/passkeys/challenge"],
   ["auth", (c) => c.auth.token({ grantType: "refresh_token", refreshToken: "rt" }), "POST", "auth/token"],
   ["auth", (c) => c.auth.signOut(), "POST", "auth/sign-out"],
-  ["auth §10", (c) => c.auth.signInWithPassword({ email: "a@example.test", password: "p" }), "POST", "auth/token"],
-  ["auth §10", (c) => c.auth.completeMfa({ mfaToken: "m", method: "totp", code: "1" }), "POST", "auth/token"],
-  ["auth §10", (c) => c.auth.sendMfaCode({ mfaToken: "m", method: "sms" }), "POST", "auth/mfa/send"],
-  ["auth §10", (c) => c.auth.signUp({ email: "a@example.test" }), "POST", "auth/sign-up"],
-  ["auth §10", (c) => c.auth.resendEmailVerification({ email: "a@example.test" }), "POST", "auth/email-verification"],
-  ["auth §10", (c) => c.auth.confirmEmailVerification({ token: "t" }), "POST", "auth/email-verification/confirm"],
-  ["auth §10", (c) => c.auth.requestPasswordReset({ email: "a@example.test" }), "POST", "auth/password-reset"],
-  ["auth §10", (c) => c.auth.confirmPasswordReset({ token: "t", password: "p" }), "POST", "auth/password-reset/confirm"],
-  ["auth §10", (c) => c.auth.socialProviders.list(), "GET", "auth/social-providers"],
-  ["auth §10", (c) => c.auth.socialProviders.authorize("google", { redirectUri: "https://shop.example.test/cb", codeChallenge: "c", state: "s" }), "POST", "auth/social-providers/google/authorize"],
-  ["auth §10", (c) => c.auth.invitation("inv token"), "GET", "auth/invitations/inv%20token"],
+  ["auth", (c) => c.auth.signInWithPassword({ email: "a@example.test", password: "p" }), "POST", "auth/token"],
+  ["auth", (c) => c.auth.completeMfa({ mfaToken: "m", method: "authenticator", code: "1" }), "POST", "auth/token"],
+  ["auth", (c) => c.auth.sendMfaCode({ mfaToken: "m", method: "sms" }), "POST", "auth/mfa/send"],
+  ["auth", (c) => c.auth.signUp({ email: "a@example.test" }), "POST", "auth/sign-up"],
+  ["auth", (c) => c.auth.resendEmailVerification({ email: "a@example.test" }), "POST", "auth/email-verification"],
+  ["auth", (c) => c.auth.confirmEmailVerification({ email: "a@example.test", code: "482913" }), "POST", "auth/email-verification/confirm"],
+  ["auth", (c) => c.auth.requestPasswordReset({ email: "a@example.test", redirectUrl: "https://shop.example.test/reset" }), "POST", "auth/password-reset"],
+  ["auth", (c) => c.auth.confirmPasswordReset({ token: "t", uid: "u", password: "p" }), "POST", "auth/password-reset/confirm"],
+  ["auth", (c) => c.auth.socialProviders.list(), "GET", "auth/social-providers"],
+  ["auth", (c) => c.auth.socialProviders.authorize("google", { redirectUri: "https://shop.example.test/cb", codeChallenge: "c", state: "s" }), "POST", "auth/social-providers/google/authorize"],
+  ["auth", (c) => c.auth.invitation("inv token"), "GET", "auth/invitations/inv%20token"],
 
   ["catalogue", (c) => c.commerce.products.list(), "GET", "commerce/products"],
   ["catalogue", (c) => c.commerce.products.get(3, { include: "offers" }), "GET", "commerce/products/3", "include=offers"],
@@ -68,14 +68,14 @@ const routes = [
   ["cart", (c) => c.commerce.carts.shippingMethods(CART), "GET", `commerce/carts/${CART}/shipping-methods`],
   ["cart", (c) => c.commerce.carts.checkout(CART), "POST", `commerce/carts/${CART}/checkout`],
   ["payments", (c) => c.commerce.paymentMethods.list(), "GET", "commerce/payment-methods"],
-  ["payments §10", (c) => c.commerce.paymentMethods.issuers("ideal"), "GET", "commerce/payment-methods/ideal/issuers"],
+  ["payments", (c) => c.commerce.paymentMethods.issuers(3), "GET", "commerce/payment-methods/3/issuers"],
   ["orders", (c) => c.commerce.orders.get(12), "GET", "commerce/orders/12"],
-  ["orders", (c) => c.commerce.orders.payments.create(12, { paymentMethodId: "ideal", redirectUrl: "https://shop.example.test/x" }), "POST", "commerce/orders/12/payments"],
-  ["orders §10", (c) => c.commerce.orders.payments.list(12), "GET", "commerce/orders/12/payments"],
-  ["orders §10", (c) => c.commerce.orders.payments.get(12, 8), "GET", "commerce/orders/12/payments/8"],
-  ["orders §10", (c) => c.commerce.orders.cancel(12), "POST", "commerce/orders/12/cancellation"],
-  ["commerce §10", (c) => c.commerce.validateVatNumber("BE0123456749"), "GET", "commerce/vat-numbers/BE0123456749"],
-  ["commerce §10", (c) => c.commerce.customerPermissions(), "GET", "commerce/customer-permissions"],
+  ["orders", (c) => c.commerce.orders.payments.create(12, { paymentMethodId: 3, redirectUrl: "https://shop.example.test/x" }), "POST", "commerce/orders/12/payments"],
+  ["orders", (c) => c.commerce.orders.payments.list(12), "GET", "commerce/orders/12/payments"],
+  ["orders", (c) => c.commerce.orders.payments.get(12, 8), "GET", "commerce/orders/12/payments/8"],
+  ["orders", (c) => c.commerce.orders.cancel(12), "POST", "commerce/orders/12/cancellation"],
+  ["commerce", (c) => c.commerce.validateVatNumber("BE0123456749"), "GET", "commerce/vat-numbers/BE0123456749"],
+  ["commerce", (c) => c.commerce.customerPermissions(), "GET", "commerce/customer-permissions"],
 
   ["customers", (c) => c.commerce.customers.get(7), "GET", "commerce/customers/7"],
   ["customers", (c) => c.commerce.customers.orders(7), "GET", "commerce/customers/7/orders"],
@@ -100,20 +100,20 @@ const routes = [
   ["billing", (c) => c.commerce.customers.billingClients.delete(7, 3), "DELETE", "commerce/customers/7/billing-clients/3"],
   ["billing", (c) => c.commerce.customers.billingClients.accept(7, 3), "POST", "commerce/customers/7/billing-clients/3/accept"],
   ["billing", (c) => c.commerce.customers.billingClients.decline(7, 3), "POST", "commerce/customers/7/billing-clients/3/decline"],
-  ["customers §10", (c) => c.commerce.customers.update(7, { name: "Northwind Supplies BV" }), "PATCH", "commerce/customers/7"],
-  ["customers §10", (c) => c.commerce.customers.users.list(7), "GET", "commerce/customers/7/users"],
-  ["customers §10", (c) => c.commerce.customers.users.update(7, 4, { roleId: 1 }), "PATCH", "commerce/customers/7/users/4"],
-  ["customers §10", (c) => c.commerce.customers.users.delete(7, 4), "DELETE", "commerce/customers/7/users/4"],
-  ["customers §10", (c) => c.commerce.customers.invitations.list(7), "GET", "commerce/customers/7/invitations"],
-  ["customers §10", (c) => c.commerce.customers.invitations.create(7, { email: "b@example.test" }), "POST", "commerce/customers/7/invitations"],
-  ["customers §10", (c) => c.commerce.customers.invitations.delete(7, 5), "DELETE", "commerce/customers/7/invitations/5"],
-  ["customers §10", (c) => c.commerce.customers.roles(7), "GET", "commerce/customers/7/roles"],
-  ["customers §10", (c) => c.commerce.customers.groups(7), "GET", "commerce/customers/7/groups"],
-  ["customers §10", (c) => c.commerce.customers.mandates.list(7), "GET", "commerce/customers/7/mandates"],
-  ["customers §10", (c) => c.commerce.customers.mandates.get(7, "mdt_1"), "GET", "commerce/customers/7/mandates/mdt_1"],
-  ["customers §10", (c) => c.commerce.customers.mandates.delete(7, "mdt_1"), "DELETE", "commerce/customers/7/mandates/mdt_1"],
-  ["customers §10", (c) => c.commerce.customers.payments.list(7), "GET", "commerce/customers/7/payments"],
-  ["customers §10", (c) => c.commerce.customers.payments.get(7, 8), "GET", "commerce/customers/7/payments/8"],
+  ["customers", (c) => c.commerce.customers.update(7, { name: "Northwind Supplies BV" }), "PATCH", "commerce/customers/7"],
+  ["customers", (c) => c.commerce.customers.users.list(7), "GET", "commerce/customers/7/users"],
+  ["customers", (c) => c.commerce.customers.users.update(7, 4, { roleId: 1 }), "PATCH", "commerce/customers/7/users/4"],
+  ["customers", (c) => c.commerce.customers.users.delete(7, 4), "DELETE", "commerce/customers/7/users/4"],
+  ["customers", (c) => c.commerce.customers.invitations.list(7), "GET", "commerce/customers/7/invitations"],
+  ["customers", (c) => c.commerce.customers.invitations.create(7, { email: "b@example.test", roleId: 2, acceptUrl: "https://shop.example.test/invitations/{token}" }), "POST", "commerce/customers/7/invitations"],
+  ["customers", (c) => c.commerce.customers.invitations.delete(7, 5), "DELETE", "commerce/customers/7/invitations/5"],
+  ["customers", (c) => c.commerce.customers.roles(7), "GET", "commerce/customers/7/roles"],
+  ["customers", (c) => c.commerce.customers.groups(7), "GET", "commerce/customers/7/groups"],
+  ["customers", (c) => c.commerce.customers.mandates.list(7), "GET", "commerce/customers/7/mandates"],
+  ["customers", (c) => c.commerce.customers.mandates.get(7, 3), "GET", "commerce/customers/7/mandates/3"],
+  ["customers", (c) => c.commerce.customers.mandates.delete(7, 3), "DELETE", "commerce/customers/7/mandates/3"],
+  ["customers", (c) => c.commerce.customers.payments.list(7), "GET", "commerce/customers/7/payments"],
+  ["customers", (c) => c.commerce.customers.payments.get(7, 8), "GET", "commerce/customers/7/payments/8"],
   ["invoices", (c) => c.commerce.invoices.get(30), "GET", "commerce/invoices/30"],
   ["invoices", (c) => c.commerce.invoices.pdf(30), "GET", "commerce/invoices/30/pdf"],
 
@@ -124,9 +124,9 @@ const routes = [
   ["cms", (c) => c.cms.layouts.get(3), "GET", "cms/layouts/3"],
   ["cms", (c) => c.cms.content.list("recipes"), "GET", "cms/content/recipes"],
   ["cms", (c) => c.cms.content.get("recipes", "0193d1c2-0000-7000-8000-00000000000a"), "GET", "cms/content/recipes/0193d1c2-0000-7000-8000-00000000000a"],
-  ["cms §10", (c) => c.cms.routes.list(), "GET", "cms/routes"],
-  ["cms §10", (c) => c.cms.routes.resolve("/nl/over-ons"), "GET", "cms/routes/resolve", "path=%2Fnl%2Fover-ons"],
-  ["tracking §10", (c) => c.tracking.event({ name: "page_view", visitorId: "v1" }), "POST", "tracking/events"],
+  ["cms", (c) => c.cms.routes.list(), "GET", "cms/routes"],
+  ["cms", (c) => c.cms.routes.resolve("/over-ons", { include: "content" }), "GET", "cms/routes/resolve", "path=%2Fover-ons&include=content"],
+  ["tracking", (c) => c.tracking.event({ event: "page_view", visitorId: "648cd59e-8f79-40a7-a4de-1fb65b42c00c" }), "POST", "tracking/events"],
 
   ["account", (c) => c.account.get(), "GET", "account"],
   ["account", (c) => c.account.update({ firstName: "Ann" }), "PATCH", "account"],
@@ -138,18 +138,18 @@ const routes = [
   ["account", (c) => c.account.passkeys.delete(4), "DELETE", "account/passkeys/4"],
   ["account", (c) => c.account.contactPreferences(), "GET", "account/contact-preferences"],
   ["account", (c) => c.account.updateContactPreferences({ newsletter: ["email"] }), "PUT", "account/contact-preferences"],
-  ["account §10", (c) => c.account.changePassword({ currentPassword: "a", password: "b" }), "PATCH", "account/password"],
-  ["account §10", (c) => c.account.sendPhoneVerification(), "POST", "account/phone/verification"],
-  ["account §10", (c) => c.account.verifyPhone({ code: "123456" }), "POST", "account/phone/verify"],
-  ["account §10", (c) => c.account.mfaMethods.list(), "GET", "account/mfa-methods"],
-  ["account §10", (c) => c.account.mfaMethods.enable("totp"), "POST", "account/mfa-methods/totp"],
-  ["account §10", (c) => c.account.mfaMethods.confirm("totp", { code: "1" }), "POST", "account/mfa-methods/totp/confirm"],
-  ["account §10", (c) => c.account.mfaMethods.disable("totp"), "DELETE", "account/mfa-methods/totp"],
-  ["account §10", (c) => c.account.recoveryCodes(), "GET", "account/recovery-codes"],
-  ["account §10", (c) => c.account.regenerateRecoveryCodes(), "POST", "account/recovery-codes"],
-  ["account §10", (c) => c.account.signIns(), "GET", "account/sign-ins"],
-  ["account §10", (c) => c.account.createCustomer({ name: "Northwind Supplies BV" }), "POST", "account/customers"],
-  ["account §10", (c) => c.account.acceptInvitation("tok"), "POST", "account/invitations/tok/accept"],
+  ["account", (c) => c.account.changePassword({ currentPassword: "a", password: "b" }), "PATCH", "account/password"],
+  ["account", (c) => c.account.sendPhoneVerification(), "POST", "account/phone/verification"],
+  ["account", (c) => c.account.verifyPhone({ code: "123456" }), "POST", "account/phone/verify"],
+  ["account", (c) => c.account.mfaMethods.list(), "GET", "account/mfa-methods"],
+  ["account", (c) => c.account.mfaMethods.enable("sms", { phone: "+32470123456" }), "POST", "account/mfa-methods/sms"],
+  ["account", (c) => c.account.mfaMethods.confirm("authenticator", { code: "1" }), "POST", "account/mfa-methods/authenticator/confirm"],
+  ["account", (c) => c.account.mfaMethods.disable("sms"), "DELETE", "account/mfa-methods/sms"],
+  ["account", (c) => c.account.recoveryCodes(), "GET", "account/recovery-codes"],
+  ["account", (c) => c.account.regenerateRecoveryCodes(), "POST", "account/recovery-codes"],
+  ["account", (c) => c.account.signIns(), "GET", "account/sign-ins"],
+  ["account", (c) => c.account.createCustomer({ type: "business", name: "Northwind Supplies BV" }), "POST", "account/customers"],
+  ["account", (c) => c.account.acceptInvitation("tok"), "POST", "account/invitations/tok/accept"],
 
   ["blog", (c) => c.blog.posts.list(), "GET", "blog/posts"],
   ["blog", (c) => c.blog.posts.get("hello"), "GET", "blog/posts/hello"],
@@ -176,10 +176,10 @@ const routes = [
   ["subscriptions", (c) => c.subscriptions.quoteCancellation(7, 9, { timing: "period_end" }), "POST", "subscriptions/customers/7/9/cancellation"],
   ["subscriptions", (c) => c.subscriptions.cancel(7, 9, { quoteId: 11 }), "POST", "subscriptions/customers/7/9/cancellation"],
   ["subscriptions", (c) => c.subscriptions.withdrawCancellation(7, 9), "DELETE", "subscriptions/customers/7/9/cancellation"],
-  ["subscriptions §10", (c) => c.subscriptions.options(7, 9), "GET", "subscriptions/customers/7/9/options"],
-  ["subscriptions §10", (c) => c.subscriptions.quoteChange(7, 9, { productId: 4 }), "POST", "subscriptions/customers/7/9/changes/quote"],
-  ["subscriptions §10", (c) => c.subscriptions.change(7, 9, { quoteId: 12 }), "POST", "subscriptions/customers/7/9/changes"],
-  ["subscriptions §10", (c) => c.subscriptions.cancelChange(7, 9, 12), "DELETE", "subscriptions/customers/7/9/changes/12"],
+  ["subscriptions", (c) => c.subscriptions.options(7, 9), "GET", "subscriptions/customers/7/9/options"],
+  ["subscriptions", (c) => c.subscriptions.quoteChange(7, 9, { toOfferId: 14, seats: 8 }), "POST", "subscriptions/customers/7/9/changes/quote"],
+  ["subscriptions", (c) => c.subscriptions.change(7, 9, { quoteId: 12 }), "POST", "subscriptions/customers/7/9/changes"],
+  ["subscriptions", (c) => c.subscriptions.cancelChange(7, 9, 12), "DELETE", "subscriptions/customers/7/9/changes/12"],
   ["affiliates", (c) => c.affiliates.getAffiliate(7), "GET", "affiliates/customers/7/affiliate"],
   ["affiliates", (c) => c.affiliates.setAffiliate(7, { affiliate_code: "A-1" }), "POST", "affiliates/customers/7/affiliate"],
   ["affiliates", (c) => c.affiliates.removeAffiliate(7), "DELETE", "affiliates/customers/7/affiliate"],
@@ -233,3 +233,33 @@ for (const family of families) {
     }
   });
 }
+
+/** Bodies of the sign-in, account and customer routes, as the platform's controllers validate them. */
+const bodies = [
+  [(c) => c.auth.sendMfaCode({ mfaToken: "m", method: "sms" }), { client_id: "client-1", mfa_token: "m", method: "sms" }],
+  [(c) => c.auth.completeMfa({ mfaToken: "m", method: "recovery_code", code: "abcd-efgh" }), { grant_type: "mfa", client_id: "client-1", mfa_token: "m", method: "recovery_code", code: "abcd-efgh" }],
+  [(c) => c.auth.exchangeAuthorizationCode({ code: "c", redirectUri: "https://shop.example.test/cb", codeVerifier: "v" }), { grant_type: "authorization_code", client_id: "client-1", code: "c", redirect_uri: "https://shop.example.test/cb", code_verifier: "v" }],
+  [(c) => c.auth.signUp({ email: "a@example.test", password: "secret12", marketingTopics: ["newsletter"], consentText: "Yes" }), { email: "a@example.test", password: "secret12", marketingTopics: ["newsletter"], consentText: "Yes" }],
+  [(c) => c.auth.confirmEmailVerification({ email: "a@example.test", code: "482913" }), { email: "a@example.test", code: "482913" }],
+  [(c) => c.auth.confirmPasswordReset({ token: "t", uid: "u", password: "secret12" }), { token: "t", uid: "u", password: "secret12" }],
+  [(c) => c.auth.socialProviders.authorize("google", { redirectUri: "https://shop.example.test/cb", codeChallenge: "c" }), { client_id: "client-1", redirect_uri: "https://shop.example.test/cb", code_challenge: "c", code_challenge_method: "S256" }],
+  [(c) => c.commerce.customers.users.update(7, 4, { roleId: 2 }), { roleId: 2 }],
+  [(c) => c.subscriptions.change(7, 9, { quoteId: "q1", promotionCodes: ["WELCOME10"] }), { quoteId: "q1", promotionCodes: ["WELCOME10"] }],
+];
+
+test("request bodies match the platform", async () => {
+  for (const [call, expected] of bodies) {
+    const { client, seen } = recording();
+    await call(client);
+    assert.deepEqual(JSON.parse(seen[0].body), expected);
+  }
+});
+
+test("tracking sends the event with a timestamp and the visitor header", async () => {
+  const { client, seen } = recording();
+  await client.withContext({ visitorId: "648cd59e-8f79-40a7-a4de-1fb65b42c00c" }).tracking.event({ event: "page_view", url: "https://shop.example.test/" });
+  const body = JSON.parse(seen[0].body);
+  assert.equal(body.event, "page_view");
+  assert.ok(!Number.isNaN(Date.parse(body.timestamp)));
+  assert.equal(seen[0].headers.get("ominity-visitor"), "648cd59e-8f79-40a7-a4de-1fb65b42c00c");
+});
