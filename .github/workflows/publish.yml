@@ -27,11 +27,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Build
-        run: npm run build
-
-      - name: Test
-        run: node --test tests/*.test.mjs
+      - name: Build and test
+        run: npm test
 
       - name: Publish
         run: npm publish --access public
