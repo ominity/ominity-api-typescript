@@ -1,8 +1,7 @@
 /**
- * `account/…`: the signed-in user (a key of the channel plus the user's token).
- *
- * Built: account, customers, passkeys, contact preferences. Routes marked "route contract §10.3" follow
- * channel-api-clients.md §10.3 and were not built when this was written.
+ * `account/…`: the signed-in user (a key of the channel plus the user's token). Setting up, confirming and removing
+ * two-factor methods and new recovery codes need a sign-in of the last 10 minutes (else 422
+ * `account.reauthentication_required`).
  */
 
 import type { WithMeta } from "../../kit/meta.js";
@@ -13,12 +12,16 @@ import type { RequestOptions } from "../../kit/transport.js";
 import type {
   Account,
   ContactPreferences,
+  CreateCustomerInput,
   Customer,
+  CustomerUser,
   MfaMethod,
-  MfaSetup,
   Passkey,
   PasskeyRegistrationChallenge,
-  RecoveryCodes,
+  PhoneVerificationSent,
+  PhoneVerified,
+  RecoveryCode,
+  RecoveryCodeList,
   SignInActivity,
   UpdateAccountInput,
 } from "../types/account.js";
@@ -54,26 +57,28 @@ export class AccountPasskeys {
   }
 }
 
-/** Source: route contract §10.3. */
 export class AccountMfaMethods {
   constructor(private readonly c: ChannelInternals) {}
 
-  /** `GET account/mfa-methods`. */
+  /** `GET account/mfa-methods`: the methods the account has and the ones it can add. */
   list(options?: RequestOptions): Promise<Page<MfaMethod>> {
-    return this.c.http.list("account/mfa-methods", "mfa_methods", undefined, undefined, options);
+    return this.c.http.list("account/mfa-methods", "user_mfa_methods", undefined, undefined, options);
   }
 
-  /** `POST account/mfa-methods/{method}`: the setup (TOTP secret, QR code). */
-  enable(method: string, input: Record<string, unknown> = {}, options?: RequestOptions): Promise<WithMeta<MfaSetup>> {
+  /**
+   * `POST account/mfa-methods/{method}` (201): starts adding `authenticator` (`details` has the QR code and secret),
+   * `email` or `sms` (a code is sent; `sms` takes the number). The method is used once {@link confirm}ed.
+   */
+  enable(method: string, input: { phone?: string } = {}, options?: RequestOptions): Promise<WithMeta<MfaMethod>> {
     return this.c.http.post(path`account/mfa-methods/${method}`, input, options);
   }
 
-  /** `POST account/mfa-methods/{method}/confirm` with a code. */
+  /** `POST account/mfa-methods/{method}/confirm`: turns the method on with a code from it. */
   confirm(method: string, input: { code: string }, options?: RequestOptions): Promise<WithMeta<MfaMethod>> {
     return this.c.http.post(path`account/mfa-methods/${method}/confirm`, input, options);
   }
 
-  /** `DELETE account/mfa-methods/{method}`. */
+  /** `DELETE account/mfa-methods/{method}` (204). */
   disable(method: string, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.delete(path`account/mfa-methods/${method}`, options);
   }
@@ -103,8 +108,8 @@ export class AccountResource {
     return this.c.http.list("account/customers", "customers", params, undefined, options);
   }
 
-  /** `POST account/customers`: a self-service customer the user owns. Source: route contract §10.3. */
-  createCustomer(input: Record<string, unknown>, options?: RequestOptions): Promise<WithMeta<Customer>> {
+  /** `POST account/customers` (201): a self-service customer the user owns, when the channel allows it. */
+  createCustomer(input: CreateCustomerInput = {}, options?: RequestOptions): Promise<WithMeta<Customer>> {
     return this.c.http.post("account/customers", input, options);
   }
 
@@ -118,38 +123,47 @@ export class AccountResource {
     return this.c.http.put("account/contact-preferences", { topics }, options);
   }
 
-  /** `PATCH account/password`: revokes the user's other tokens. Source: route contract §10.3. */
-  changePassword(input: { currentPassword: string; password: string }, options?: RequestOptions): Promise<EmptyResponse> {
+  /**
+   * `PATCH account/password` (204): signs the account out everywhere except this token. `currentPassword` is required
+   * when the account has a password (wrong ones count: 5 in 15 minutes); without one a recent sign-in is needed.
+   */
+  changePassword(input: { currentPassword?: string; password: string }, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.patch("account/password", input, options);
   }
 
-  /** `POST account/phone/verification`: texts a code to the account's phone. Source: route contract §10.3. */
-  sendPhoneVerification(options?: RequestOptions): Promise<EmptyResponse> {
+  /** `POST account/phone/verification` (202): texts a code to the account's phone (set it with {@link update}). */
+  sendPhoneVerification(options?: RequestOptions): Promise<WithMeta<PhoneVerificationSent>> {
     return this.c.http.post("account/phone/verification", undefined, options);
   }
 
-  /** `POST account/phone/verify` with the texted code. Source: route contract §10.3. */
-  verifyPhone(input: { code: string }, options?: RequestOptions): Promise<WithMeta<Account>> {
+  /** `POST account/phone/verify` with the texted code. */
+  verifyPhone(input: { code: string }, options?: RequestOptions): Promise<WithMeta<PhoneVerified>> {
     return this.c.http.post("account/phone/verify", input, options);
   }
 
-  /** `GET account/recovery-codes`: how many are left. Source: route contract §10.3. */
-  recoveryCodes(options?: RequestOptions): Promise<WithMeta<RecoveryCodes>> {
-    return this.c.http.get("account/recovery-codes", undefined, options);
+  /** `GET account/recovery-codes`: the codes, masked; used ones have `usedAt`. */
+  recoveryCodes(options?: RequestOptions): Promise<Page<RecoveryCode>> {
+    return this.c.http.list("account/recovery-codes", "user_recovery_codes", undefined, undefined, options);
   }
 
-  /** `POST account/recovery-codes`: new codes, shown once. Source: route contract §10.3. */
-  regenerateRecoveryCodes(options?: RequestOptions): Promise<WithMeta<RecoveryCodes>> {
+  /**
+   * `POST account/recovery-codes` (201): replaces the codes; the answer (`_embedded.user_recovery_codes`) is the only
+   * time they are shown in full.
+   */
+  regenerateRecoveryCodes(options?: RequestOptions): Promise<WithMeta<RecoveryCodeList>> {
     return this.c.http.post("account/recovery-codes", undefined, options);
   }
 
-  /** `GET account/sign-ins`: recent sign-ins. Source: route contract §10.3. */
+  /** `GET account/sign-ins`: the account's sign-ins, newest first. */
   signIns(params?: ListParams, options?: RequestOptions): Promise<Page<SignInActivity>> {
-    return this.c.http.list("account/sign-ins", "sign_ins", params, undefined, options);
+    return this.c.http.list("account/sign-ins", "user_logins", params, undefined, options);
   }
 
-  /** `POST account/invitations/{token}/accept`: joins the customer. Source: route contract §10.3. */
-  acceptInvitation(token: string, options?: RequestOptions): Promise<WithMeta<Customer>> {
+  /**
+   * `POST account/invitations/{token}/accept`: joins the customer of an invitation sent to the user's address (403
+   * for another address, 409 when it is no longer open). Answers the membership.
+   */
+  acceptInvitation(token: string, options?: RequestOptions): Promise<WithMeta<CustomerUser>> {
     return this.c.http.post(path`account/invitations/${token}/accept`, undefined, options);
   }
 }

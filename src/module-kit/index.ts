@@ -21,11 +21,11 @@ export type { BinaryResponse, HttpMethod, RequestOptions, RequestSpec } from "..
 export { Page } from "../kit/page.js";
 export type { CollectionLinks, HalLink } from "../kit/page.js";
 export { OminityApiError } from "../kit/errors.js";
-export type { MfaChallenge, OminityErrorCode, QueryProblem } from "../kit/errors.js";
+export type { MfaChallenge, MfaMethodOption, OminityErrorCode, QueryProblem } from "../kit/errors.js";
 export type { RateLimitInfo, ResponseContext, ResponseMeta, WithMeta } from "../kit/meta.js";
 export { encodeQuery, getQuery, listQuery, path } from "../kit/query.js";
 export type { GetParams, ListParams, QueryParams, QueryValue } from "../kit/query.js";
-export type { HalResource, Id, Links, Money, PostalAddress, RouteRef } from "../channel/types/common.js";
+export type { HalResource, Id, Links, Money, PostalAddress, RouteRef, RouteRefs } from "../channel/types/common.js";
 export { SDK_VERSION } from "../lib/config.js";
 
 /** The module kit's own version: a module checks it if it needs a newer kit. Bumped with additions only. */

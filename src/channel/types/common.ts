@@ -45,12 +45,17 @@ export interface PostalAddress {
   country: string;
 }
 
-/** A route of a page, product, category or post, per language. */
+/** A route of a page, product, category or post in one language: storefronts build their URLs from it. */
 export interface RouteRef {
+  /** `page`, `product`, `category`, `blog_post`, … */
   name: string;
   locale: string;
-  parameters: Record<string, unknown>;
+  /** `id` and `slug` (the home page's slug is `/`), and what else the record's URL needs. */
+  parameters: { id?: number | string; slug?: string; [key: string]: unknown };
 }
+
+/** The `routes` of a record: its route per language code. */
+export type RouteRefs = Record<string, RouteRef>;
 
 export interface Tag extends HalResource {
   id: number;

@@ -1,8 +1,5 @@
 /**
- * `commerce/…`: catalogue, carts, checkout, orders, payments, customers and invoices.
- *
- * Routes marked "route contract §10.x" come from channel-api-clients.md §10 and were not built in the platform when
- * this was written; the others exist (`routes/api/channel.php`).
+ * `commerce/…`: catalogue, carts, checkout, orders, payments, customers and invoices (`routes/api/channel.php`).
  */
 
 import type { WithMeta } from "../../kit/meta.js";
@@ -16,16 +13,18 @@ import type {
   BillingLink,
   CreateAddressInput,
   AddressInput,
+  CreateCustomerInvitationInput,
   Customer,
   CustomerGroup,
   CustomerInvitation,
-  CustomerPermission,
+  CustomerPermissionCatalog,
   CustomerRole,
   CustomerSettings,
   CustomerUser,
   InvitationSent,
   Invoice,
   Mandate,
+  UpdateCustomerInput,
 } from "../types/account.js";
 import type { Id } from "../types/common.js";
 import type {
@@ -188,9 +187,12 @@ export class PaymentMethods {
     return this.c.http.list("commerce/payment-methods", "payment_methods", undefined, undefined, options);
   }
 
-  /** `GET commerce/payment-methods/{method}/issuers`. Source: route contract §10.5. */
-  issuers(method: string, options?: RequestOptions): Promise<Page<PaymentIssuer>> {
-    return this.c.http.list(path`commerce/payment-methods/${method}/issuers`, "issuers", undefined, undefined, options);
+  /**
+   * `GET commerce/payment-methods/{method}/issuers` (`method` is the numeric id): the enabled issuers of one of the
+   * channel's payment methods (iDEAL's banks). Pass the chosen one's `id` as `issuerId` when paying.
+   */
+  issuers(method: Id, params?: ListParams, options?: RequestOptions): Promise<Page<PaymentIssuer>> {
+    return this.c.http.list(path`commerce/payment-methods/${method}/issuers`, "issuers", params, undefined, options);
   }
 }
 
@@ -205,12 +207,12 @@ export class OrderPayments {
     return this.c.http.post(path`commerce/orders/${order}/payments`, input, options);
   }
 
-  /** `GET commerce/orders/{order}/payments`. Source: route contract §10.5. */
+  /** `GET commerce/orders/{order}/payments`: by the cart token or the signed-in user, as `orders.get()`. */
   list(order: Id, params?: ListParams, options?: RequestOptions): Promise<Page<Payment>> {
     return this.c.http.list(path`commerce/orders/${order}/payments`, "payments", params, undefined, options);
   }
 
-  /** `GET commerce/orders/{order}/payments/{payment}`. Source: route contract §10.5. */
+  /** `GET commerce/orders/{order}/payments/{payment}`. */
   get(order: Id, payment: Id, options?: RequestOptions): Promise<WithMeta<Payment>> {
     return this.c.http.get(path`commerce/orders/${order}/payments/${payment}`, undefined, options);
   }
@@ -228,7 +230,11 @@ export class Orders {
     return this.c.http.get(path`commerce/orders/${order}`, getQuery(params), options);
   }
 
-  /** `POST commerce/orders/{order}/cancellation`: unpaid, unfulfilled orders. Source: route contract §10.4. */
+  /**
+   * `POST commerce/orders/{order}/cancellation` (signed in): cancels an order that is not paid yet and answers it.
+   * 422 `order.not_cancellable` (paid, shipped, completed) or `order.payment_in_progress`; a cancelled order is
+   * answered as it is.
+   */
   cancel(order: Id, options?: RequestOptions): Promise<WithMeta<Order>> {
     return this.c.http.post(path`commerce/orders/${order}/cancellation`, undefined, options);
   }
@@ -337,47 +343,50 @@ export class CustomerBillingClients {
   }
 }
 
-/** Members of a customer. Source: route contract §10.4. */
+/** Members of a customer (`customer.users.view` / `.manage`). */
 export class CustomerUsers {
   constructor(private readonly c: ChannelInternals) {}
 
   /** `GET commerce/customers/{customer}/users`. */
   list(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<CustomerUser>> {
-    return this.c.http.list(path`commerce/customers/${customer}/users`, "users", params, undefined, options);
+    return this.c.http.list(path`commerce/customers/${customer}/users`, "customer_users", params, undefined, options);
   }
 
-  /** `PATCH commerce/customers/{customer}/users/{user}` (role, permissions). */
-  update(customer: Id, user: Id, input: Record<string, unknown>, options?: RequestOptions): Promise<WithMeta<CustomerUser>> {
+  /** `PATCH commerce/customers/{customer}/users/{user}`: another role (`user` is the user id; not the owner). */
+  update(customer: Id, user: Id, input: { roleId: number }, options?: RequestOptions): Promise<WithMeta<CustomerUser>> {
     return this.c.http.patch(path`commerce/customers/${customer}/users/${user}`, input, options);
   }
 
-  /** `DELETE commerce/customers/{customer}/users/{user}`. */
+  /** `DELETE commerce/customers/{customer}/users/{user}` (204; not the owner). */
   delete(customer: Id, user: Id, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.delete(path`commerce/customers/${customer}/users/${user}`, options);
   }
 }
 
-/** Invitations to join a customer. Source: route contract §10.4. */
+/** Invitations to join a customer (`customer.users.manage`). */
 export class CustomerInvitations {
   constructor(private readonly c: ChannelInternals) {}
 
   /** `GET commerce/customers/{customer}/invitations`. */
   list(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<CustomerInvitation>> {
-    return this.c.http.list(path`commerce/customers/${customer}/invitations`, "invitations", params, undefined, options);
+    return this.c.http.list(path`commerce/customers/${customer}/invitations`, "customer_user_invitations", params, undefined, options);
   }
 
-  /** `POST commerce/customers/{customer}/invitations` (email, role). */
-  create(customer: Id, input: { email: string; [key: string]: unknown }, options?: RequestOptions): Promise<WithMeta<CustomerInvitation>> {
+  /**
+   * `POST commerce/customers/{customer}/invitations` (201): emails a link to `acceptUrl` (`{token}` becomes the
+   * token). 409 for someone who already belongs or already has an open invitation.
+   */
+  create(customer: Id, input: CreateCustomerInvitationInput, options?: RequestOptions): Promise<WithMeta<CustomerInvitation>> {
     return this.c.http.post(path`commerce/customers/${customer}/invitations`, input, options);
   }
 
-  /** `DELETE commerce/customers/{customer}/invitations/{invitation}`. */
+  /** `DELETE commerce/customers/{customer}/invitations/{invitation}` (204): revokes it. */
   delete(customer: Id, invitation: Id, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.delete(path`commerce/customers/${customer}/invitations/${invitation}`, options);
   }
 }
 
-/** Mandates of a customer. Source: route contract §10.4. */
+/** Mandates of the customer in the path (`commerce.mandates.view` / `.manage`). */
 export class CustomerMandates {
   constructor(private readonly c: ChannelInternals) {}
 
@@ -391,13 +400,13 @@ export class CustomerMandates {
     return this.c.http.get(path`commerce/customers/${customer}/mandates/${mandate}`, undefined, options);
   }
 
-  /** `DELETE commerce/customers/{customer}/mandates/{mandate}`. */
+  /** `DELETE commerce/customers/{customer}/mandates/{mandate}` (204): revokes it; a refusal is 422 with its code. */
   delete(customer: Id, mandate: Id, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.delete(path`commerce/customers/${customer}/mandates/${mandate}`, options);
   }
 }
 
-/** Payments of a customer. Source: route contract §10.4. */
+/** Payments of the customer in the path (`commerce.payments.view`). */
 export class CustomerPayments {
   constructor(private readonly c: ChannelInternals) {}
 
@@ -437,8 +446,8 @@ export class Customers {
     return this.c.http.get(path`commerce/customers/${customer}`, getQuery(params), options);
   }
 
-  /** `PATCH commerce/customers/{customer}`. Source: route contract §10.4. */
-  update(customer: Id, input: Record<string, unknown>, options?: RequestOptions): Promise<WithMeta<Customer>> {
+  /** `PATCH commerce/customers/{customer}`: the profile (`customer.manage`; only the owner hands ownership over). */
+  update(customer: Id, input: UpdateCustomerInput, options?: RequestOptions): Promise<WithMeta<Customer>> {
     return this.c.http.patch(path`commerce/customers/${customer}`, input, options);
   }
 
@@ -467,14 +476,14 @@ export class Customers {
     return this.c.http.get(path`commerce/customers/${customer}/billing-account`, undefined, options);
   }
 
-  /** `GET commerce/customers/{customer}/roles`. Source: route contract §10.4. */
+  /** `GET commerce/customers/{customer}/roles`: the roles the channel offers. */
   roles(customer: Id, options?: RequestOptions): Promise<Page<CustomerRole>> {
-    return this.c.http.list(path`commerce/customers/${customer}/roles`, "roles", undefined, undefined, options);
+    return this.c.http.list(path`commerce/customers/${customer}/roles`, "customer_user_roles", undefined, undefined, options);
   }
 
-  /** `GET commerce/customers/{customer}/groups`. Source: route contract §10.4. */
+  /** `GET commerce/customers/{customer}/groups`: the customer's groups (names only). */
   groups(customer: Id, options?: RequestOptions): Promise<Page<CustomerGroup>> {
-    return this.c.http.list(path`commerce/customers/${customer}/groups`, "groups", undefined, undefined, options);
+    return this.c.http.list(path`commerce/customers/${customer}/groups`, "customer_groups", undefined, undefined, options);
   }
 }
 
@@ -515,12 +524,19 @@ export class Commerce {
     this.invoices = new Invoices(c);
   }
 
-  /** `GET commerce/customer-permissions`: the permissions a customer role can hold. Source: route contract §10.4. */
-  customerPermissions(options?: RequestOptions): Promise<Page<CustomerPermission>> {
-    return this.c.http.list("commerce/customer-permissions", "permissions", undefined, undefined, options);
+  /**
+   * `GET commerce/customer-permissions`: every permission a role can hold, grouped. Needs `customer.users.view` in the
+   * `Ominity-Customer` customer, or in any customer of the user.
+   */
+  customerPermissions(options?: RequestOptions): Promise<WithMeta<CustomerPermissionCatalog>> {
+    return this.c.http.get("commerce/customer-permissions", undefined, options);
   }
 
-  /** `GET commerce/vat-numbers/{number}`: validation (cached, rate-limited). Source: route contract §10.5. */
+  /**
+   * `GET commerce/vat-numbers/{number}` (with its country prefix; spaces and dots are ignored): whether it is valid
+   * (VIES, remembered for a while) and whether orders with it are exempt, as checkout decides. 422
+   * `vat_number.invalid_format`; 60 checks per hour per visitor.
+   */
   validateVatNumber(number: string, options?: RequestOptions): Promise<WithMeta<VatNumberValidation>> {
     return this.c.http.get(path`commerce/vat-numbers/${number}`, undefined, options);
   }

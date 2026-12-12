@@ -190,65 +190,166 @@ export interface InvitationSent {
   [key: string]: unknown;
 }
 
-// ---- Route contract §10.3 / §10.4 (not built in the platform when this was written) ----
+/** `PATCH commerce/customers/{customer}`: only what is sent changes; only the owner may change `ownerId`. */
+export interface UpdateCustomerInput {
+  type?: "business" | "private" | (string & {}) | undefined;
+  name?: string | null | undefined;
+  email?: string | null | undefined;
+  /** International format; stored in E.164. */
+  phone?: string | null | undefined;
+  companyVat?: string | null | undefined;
+  /** A member's user id. */
+  ownerId?: number | undefined;
+  /** One of the customer's addresses. */
+  billingAddressId?: number | null | undefined;
+  shippingAddressId?: number | null | undefined;
+}
 
-/** Source: route contract §10.3. */
+/** `POST account/customers`: a self-service customer the user owns. */
+export interface CreateCustomerInput {
+  /** `business` (default) or `private`. */
+  type?: "business" | "private" | (string & {}) | undefined;
+  /** The company name; required for a business. */
+  name?: string | null | undefined;
+}
+
+/** `POST account/phone/verification` (202). */
+export interface PhoneVerificationSent {
+  expiresAt: string;
+  [key: string]: unknown;
+}
+
+/** `POST account/phone/verify`. */
+export interface PhoneVerified {
+  /** E.164. */
+  phone: string | null;
+  phoneVerified: boolean;
+  [key: string]: unknown;
+}
+
+/**
+ * A two-factor method of the account (`user_mfa_methods`): the ones it has (on, or being set up) and the ones it can
+ * add (`isEnabled: false`, no dates).
+ */
 export interface MfaMethod extends HalResource {
-  method: string;
-  enabled?: boolean | undefined;
+  method: "authenticator" | "email" | "sms" | (string & {});
+  isEnabled: boolean;
+  verifiedAt: string | null;
+  lastUsedAt: string | null;
+  lastSentAt: string | null;
+  /** For `authenticator` while it is being set up: the QR code, the `otpauth://` URI and the secret. */
+  details?: { qrCode?: string; uri?: string; secret?: string; [key: string]: unknown } | null | undefined;
 }
 
-/** Source: route contract §10.3: the setup of a method being enabled (TOTP secret, QR code). */
-export interface MfaSetup extends HalResource {
-  method?: string | undefined;
-  secret?: string | undefined;
-  qrCode?: string | undefined;
-}
-
-/** Source: route contract §10.3. */
-export interface RecoveryCodes extends HalResource {
-  count?: number | undefined;
-  /** Only right after regenerating; shown once. */
-  codes?: string[] | undefined;
-}
-
-/** Source: route contract §10.3. */
-export interface SignInActivity extends HalResource {
-  createdAt: string;
-  method?: string | undefined;
-  device?: string | null | undefined;
-  location?: string | null | undefined;
-}
-
-/** Source: route contract §10.4. */
-export interface CustomerUser extends HalResource {
+/** A recovery code (`user_recovery_codes`): masked except right after `regenerateRecoveryCodes()`. */
+export interface RecoveryCode extends HalResource {
   id: number;
+  code: string;
+  usedAt: string | null;
+  createdAt: string;
 }
 
-/** Source: route contract §10.4. */
+/** The answer of `POST account/recovery-codes` (201): the new codes, in full, the only time they are shown. */
+export interface RecoveryCodeList extends HalResource {
+  count: number;
+  _embedded: { user_recovery_codes: RecoveryCode[]; [key: string]: unknown };
+}
+
+/** A sign-in of the account (`user_logins`), newest first. */
+export interface SignInActivity extends HalResource {
+  id: number;
+  channelId: number | null;
+  /** `password`, `email_code`, `passkey`, `social`, … */
+  method: string | null;
+  location: string | null;
+  device: string | null;
+  browser: string | null;
+  createdAt: string;
+}
+
+/** A member of a customer (`customer_users`). */
+export interface CustomerUser extends HalResource {
+  userId: number;
+  customerId: number;
+  roleId: number | null;
+  isOwner: boolean;
+  /** The member's effective permissions on this channel. */
+  permissions: string[];
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+  avatar: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+
+/** An invitation to join a customer (`customer_user_invitations`). */
 export interface CustomerInvitation extends HalResource {
   id: number;
+  customerId: number;
+  roleId: number | null;
+  email: string;
+  makesOwner: boolean;
+  existingUser: boolean;
+  requiresAccountCreation: boolean;
+  status: "pending" | "accepted" | "revoked" | "expired" | (string & {});
+  expiresAt: string | null;
+  acceptedAt: string | null;
+  revokedAt: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 
-/** Source: route contract §10.4. */
+/** `POST commerce/customers/{customer}/invitations`. */
+export interface CreateCustomerInvitationInput {
+  email: string;
+  /** A role the channel offers (`customers.roles()`). */
+  roleId: number;
+  /** The storefront's accept page, on one of the channel's domains; `{token}` is replaced by the invitation token. */
+  acceptUrl: string;
+  /** The email's language; the request's by default. */
+  language?: string | undefined;
+}
+
+/** A role the channel offers to customers (`customer_user_roles`). */
 export interface CustomerRole extends HalResource {
   id: number;
+  key: string;
   name: string;
+  description: string;
+  permissions: string[];
+  isAssignable: boolean;
 }
 
-/** Source: route contract §10.4. */
-export interface CustomerPermission extends HalResource {
-  name: string;
+/** `GET commerce/customer-permissions`: every permission a role can hold, grouped. */
+export interface CustomerPermissionCatalog extends HalResource {
+  resource: "customer_user_permission_catalog";
+  groups: Array<{ key: string; name: string; [key: string]: unknown }>;
+  permissions: CustomerPermission[];
 }
 
-/** Source: route contract §10.4. */
+export interface CustomerPermission {
+  key: string;
+  group: string;
+  name: string;
+  [key: string]: unknown;
+}
+
+/** A group of a customer (`customer_groups`): names only. */
 export interface CustomerGroup extends HalResource {
   id: number;
   name: string;
 }
 
-/** Source: route contract §10.4. */
+/** A mandate of a customer (recurring payments). */
 export interface Mandate extends HalResource {
-  id: number | string;
-  status?: string | undefined;
+  id: number;
+  customerId: number;
+  paymentmethodId: number;
+  imageUrl: string | null;
+  status: string;
+  isDefault: boolean;
+  details: Record<string, unknown> | null;
+  signedAt: string | null;
+  createdAt: string;
 }

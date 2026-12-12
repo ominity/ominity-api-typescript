@@ -2,7 +2,7 @@
  * Catalogue, cart, checkout, orders and payments.
  */
 
-import type { HalResource, Money, PostalAddress, RouteRef } from "./common.js";
+import type { HalResource, Money, PostalAddress, RouteRefs } from "./common.js";
 
 export interface ProductOffer extends HalResource {
   id: number;
@@ -37,7 +37,7 @@ export interface Product extends HalResource {
   categoryId: number | null;
   stock: number | null;
   isBackorderAllowed: boolean;
-  routes: RouteRef[];
+  routes: RouteRefs;
   offers?: ProductOffer[] | undefined;
   measurements: Record<string, unknown> | null;
   reviews: Record<string, unknown> | null;
@@ -54,7 +54,7 @@ export interface Category extends HalResource {
   fullSlug: string;
   description: string | null;
   coverImage: unknown;
-  routes: RouteRef[];
+  routes: RouteRefs;
   productsCount?: number | undefined;
   updatedAt: string;
 }
@@ -173,15 +173,18 @@ export interface ShippingMethod extends HalResource {
   taxRate: string | number;
 }
 
-export interface PaymentIssuer {
-  id: string;
+/** An issuer of a payment method (iDEAL's banks); pass its `id` as `issuerId` when paying. */
+export interface PaymentIssuer extends HalResource {
+  id: number;
+  paymentmethodId: number;
+  /** The gateway's issuer key. */
+  issuer: string;
   name: string;
-  image?: string | null | undefined;
-  [key: string]: unknown;
+  icon: string | null;
 }
 
 export interface PaymentMethod extends HalResource {
-  id: string;
+  id: number;
   method: string;
   label: string;
   icon: string | null;
@@ -245,20 +248,26 @@ export interface Payment extends HalResource {
 }
 
 export interface CreatePaymentInput {
-  paymentMethodId: string;
-  issuerId?: string | undefined;
+  /** One of `commerce.paymentMethods.list()`. */
+  paymentMethodId: number;
+  /** One of `commerce.paymentMethods.issuers()`. */
+  issuerId?: number | undefined;
   /** Must be on one of the channel's domains or an origin the key lists. */
   redirectUrl: string;
 }
 
 /**
- * `GET commerce/vat-numbers/{number}`.
- *
- * Source: route contract §10.5 (not built in the platform when this was written).
+ * `GET commerce/vat-numbers/{number}`. No company name or address: the check keeps only validity.
  */
 export interface VatNumberValidation extends HalResource {
-  valid: boolean;
-  name?: string | null | undefined;
-  address?: string | null | undefined;
-  exempt?: boolean | undefined;
+  resource?: "vat_validation" | undefined;
+  /** Normalised: upper case, without spaces, dots or dashes. */
+  vatNumber: string;
+  /** ISO 3166-1 alpha-2 (`EL` numbers answer `GR`). */
+  countryCode: string;
+  isValid: boolean;
+  /** Whether checkout exempts orders with this number from VAT. */
+  isTaxExempt: boolean;
+  /** When VIES last checked it; null when the installation does not check with VIES. */
+  validatedAt: string | null;
 }
