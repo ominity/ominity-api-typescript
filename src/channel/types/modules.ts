@@ -3,7 +3,7 @@
  * Affiliates, Partners). Forms has its own package, `@ominity/api-module-forms`.
  */
 
-import type { HalResource, Money, RouteRef } from "./common.js";
+import type { HalResource, Id, Money, RouteRefs } from "./common.js";
 
 export interface BlogPost extends HalResource {
   id: number;
@@ -17,7 +17,7 @@ export interface BlogPost extends HalResource {
   meta: Record<string, unknown> | null;
   og: Record<string, unknown> | null;
   timeToRead: number | null;
-  routes: RouteRef[];
+  routes: RouteRefs;
   publishedAt: string | null;
   updatedAt: string;
   publisher?: { id: number; name: string; avatar: string | null } | null | undefined;
@@ -29,7 +29,7 @@ export interface BlogCategory extends HalResource {
   slug: string;
   description: string | null;
   parentId: number | null;
-  routes: RouteRef[];
+  routes: RouteRefs;
   updatedAt: string;
 }
 
@@ -37,7 +37,7 @@ export interface BlogTag extends HalResource {
   id: number;
   name: string;
   slug: string;
-  routes: RouteRef[];
+  routes: RouteRefs;
   updatedAt: string;
 }
 
@@ -55,7 +55,7 @@ export interface KnowledgebaseArticle extends HalResource {
   feedbackEnabled: boolean;
   order: number;
   timeToRead: number | null;
-  routes: RouteRef[];
+  routes: RouteRefs;
   publishedAt: string | null;
   updatedAt: string;
 }
@@ -68,7 +68,7 @@ export interface KnowledgebaseCategory extends HalResource {
   icon: string | null;
   parentId: number | null;
   order: number;
-  routes: RouteRef[];
+  routes: RouteRefs;
   articlesCount?: number | undefined;
   childrenCount?: number | undefined;
   updatedAt: string;
@@ -78,7 +78,7 @@ export interface KnowledgebaseTag extends HalResource {
   id: number;
   name: string;
   slug: string;
-  routes: RouteRef[];
+  routes: RouteRefs;
   articlesCount?: number | undefined;
   updatedAt: string;
 }
@@ -167,7 +167,7 @@ export interface Subscription extends HalResource {
   updatedAt: string;
 }
 
-/** A cancellation quote or schedule, or (route contract §10.4) a change. */
+/** A change of a subscription: a cancellation or a change of offer or seats, quoted or scheduled. */
 export interface SubscriptionChange extends HalResource {
   id: number;
   subscriptionId: number;
@@ -183,6 +183,38 @@ export interface SubscriptionChange extends HalResource {
   orderId: number | null;
   payment: unknown;
   createdAt: string;
+}
+
+/** A change option of a subscription (`GET …/{subscription}/options`, `_embedded.transitions`). */
+export interface SubscriptionTransition {
+  productId: number;
+  offerId: number;
+  direction: "upgrade" | "downgrade" | "crossgrade" | (string & {});
+  timing: "immediate" | "period_end" | (string & {});
+  effectiveAt: string | null;
+  allowed: boolean;
+  reasons: string[];
+  charge: Money | null;
+  product?: Record<string, unknown> | undefined;
+  [key: string]: unknown;
+}
+
+/** `POST …/{subscription}/changes/quote`. */
+export interface SubscriptionChangeQuoteInput {
+  /** The subscription offer to change to. */
+  toOfferId: number;
+  /** Seats after the change, for an offer priced by seats. */
+  seats?: number | undefined;
+  /** Where the merchant allows a choice. */
+  timing?: "immediate" | "period_end" | undefined;
+}
+
+/** `POST …/{subscription}/changes`. */
+export interface SubscriptionChangeInput {
+  /** The id of the quoted change. */
+  quoteId: Id;
+  /** Promotion codes for the order of an immediate upgrade. */
+  promotionCodes?: string[] | undefined;
 }
 
 export interface AffiliateRelationship extends HalResource {

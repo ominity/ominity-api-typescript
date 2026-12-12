@@ -18,7 +18,7 @@ import { Cms } from "./resources/cms.js";
 import { Commerce } from "./resources/commerce.js";
 import type { ChannelInternals } from "./resources/internals.js";
 import { Affiliates, Blog, Bookings, Knowledgebase, Partners, Subscriptions } from "./resources/modules.js";
-import type { ApiKeyInfo, Channel, Country, Currency, GraphQLRequest, GraphQLResponse, Language, PreviewState } from "./types/channel.js";
+import type { ApiKeyInfo, Channel, Country, Currency, GraphQLRequest, GraphQLResponse, Language, PreviewState, TrackingEventInput, TrackingEventRecorded } from "./types/channel.js";
 
 /** The user's access token: a string, or a function called before every request (to refresh it). */
 export type AccessTokenInput = string | null | undefined | (() => string | null | undefined | Promise<string | null | undefined>);
@@ -41,6 +41,8 @@ export interface ChannelContextInput {
   visitorIp?: string | undefined;
   /** `Ominity-Visitor-Agent`: the visitor's user agent, from a server with the secret key. */
   visitorAgent?: string | undefined;
+  /** `Ominity-Visitor`: the visitor id `tracking.event()` answered (a UUID), kept by the storefront in a cookie. */
+  visitorId?: string | undefined;
 }
 
 export interface ChannelClientOptions extends ChannelContextInput {
@@ -98,13 +100,17 @@ export class ChannelInfo {
   }
 }
 
-/** Source: route contract §10.5 (`POST tracking/events`, public, per-visitor rate limit). */
+/** Visitor events of the storefront, for the statistics and the visitor timeline. */
 export class Tracking {
   constructor(private readonly http: Requester) {}
 
-  /** `POST tracking/events`. Send the visitor id as `visitorId` (or `Ominity-Visitor` in `options.headers`). */
-  event(event: { name: string; visitorId?: string; properties?: Record<string, unknown>; [key: string]: unknown }, options?: RequestOptions): Promise<WithMeta<Record<string, unknown>>> {
-    return this.http.post("tracking/events", event, options);
+  /**
+   * `POST tracking/events` (202): records an event and answers the visitor id. Keep it (a cookie) and send it with
+   * every event: the client's `visitorId` (the `Ominity-Visitor` header) or `visitorId` in the event; without one a
+   * new visitor is made. `timestamp` defaults to now. 60 events per minute per visitor, 600 per visitor IP.
+   */
+  event(event: TrackingEventInput, options?: RequestOptions): Promise<WithMeta<TrackingEventRecorded>> {
+    return this.http.post("tracking/events", { ...event, timestamp: event.timestamp ?? new Date().toISOString() }, options);
   }
 }
 
@@ -169,6 +175,7 @@ export class ChannelClient {
       preview: options.preview,
       visitorIp: options.visitorIp,
       visitorAgent: options.visitorAgent,
+      visitorId: options.visitorId,
     };
 
     const transport: Transport = new Transport({
@@ -228,6 +235,9 @@ export class ChannelClient {
     }
     if (ctx.preview) {
       headers.set("Ominity-Preview", ctx.preview);
+    }
+    if (ctx.visitorId) {
+      headers.set("Ominity-Visitor", ctx.visitorId);
     }
     if (!isPublishableKey(this.options.key)) {
       if (ctx.visitorIp) {
@@ -290,6 +300,11 @@ export class ChannelClient {
 
   setPreview(preview: string | undefined): void {
     this.context.preview = preview;
+  }
+
+  /** Sets the tracking visitor id (`Ominity-Visitor`) for later requests. */
+  setVisitorId(visitorId: string | undefined): void {
+    this.context.visitorId = visitorId;
   }
 
   /** The cart token in use (from the options or the last `commerce.carts.create()`). */

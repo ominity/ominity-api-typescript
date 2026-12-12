@@ -1,5 +1,5 @@
 /**
- * `cms/…`: pages, menus, layouts, content entries and (route contract §10.5) routes.
+ * `cms/…`: pages, menus, layouts, content entries and page routes.
  */
 
 import type { WithMeta } from "../../kit/meta.js";
@@ -70,18 +70,21 @@ export class ContentEntries {
   }
 }
 
-/** Source: route contract §10.5 (`GET cms/routes`, `GET cms/routes/resolve?path=`). */
+/** Page routes (`GET cms/routes`, `GET cms/routes/resolve?path=`). */
 export class Routes {
   constructor(private readonly c: ChannelInternals) {}
 
-  /** `GET cms/routes`: every route, for sitemaps and static params. */
+  /** `GET cms/routes`: the route of every published page, with `alternates` per language (sitemaps, static params). */
   list(params?: ListParams, options?: RequestOptions): Promise<Page<CmsRoute>> {
     return this.c.http.list("cms/routes", "routes", params, undefined, options);
   }
 
-  /** `GET cms/routes/resolve?path=`: a path to its route and page or entry, with alternates per language. */
-  resolve(routePath: string, options?: RequestOptions): Promise<WithMeta<ResolvedRoute>> {
-    return this.c.http.get("cms/routes/resolve", { path: routePath }, options);
+  /**
+   * `GET cms/routes/resolve?path=`: the page a path leads to (without the domain or a language prefix; `/` is the home
+   * page), as a route with `alternates` and `_embedded.page`. 404 when no visible page has the path.
+   */
+  resolve(routePath: string, params?: { include?: string }, options?: RequestOptions): Promise<WithMeta<ResolvedRoute>> {
+    return this.c.http.get("cms/routes/resolve", { path: routePath, include: params?.include }, options);
   }
 }
 

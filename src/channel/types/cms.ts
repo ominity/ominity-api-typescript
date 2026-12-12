@@ -2,14 +2,14 @@
  * Pages, menus, layouts, content entries and routes.
  */
 
-import type { HalResource, RouteRef } from "./common.js";
+import type { HalResource, RouteRef, RouteRefs } from "./common.js";
 
 export interface PageResource extends HalResource {
   id: number;
   name: string;
   slug: string;
   meta: Record<string, unknown> | null;
-  routes: RouteRef[];
+  routes: RouteRefs;
   layoutId: number | null;
   /** Published components (`include=content`). */
   content?: unknown[] | undefined;
@@ -40,23 +40,20 @@ export type ContentEntry<TFields extends Record<string, unknown> = Record<string
 };
 
 /**
- * A storefront route (`GET cms/routes`).
- *
- * Source: route contract §10.5 (not built in the platform when this was written).
+ * A page's route (`GET cms/routes`): in the request's language, with the page's route in each of the channel's
+ * languages (`alternates`, by language code). Pages only for now; products, categories and entries keep the
+ * storefront's own URL patterns (their resources carry `routes`).
  */
-export interface CmsRoute extends HalResource {
-  path: string;
-  locale?: string | undefined;
-  name?: string | undefined;
-  parameters?: Record<string, unknown> | undefined;
+export interface CmsRoute extends HalResource, RouteRef {
+  resource?: "route" | undefined;
+  alternates: RouteRefs;
 }
 
 /**
- * A path resolved to its route and page or entry (`GET cms/routes/resolve?path=`), with alternates per language.
- *
- * Source: route contract §10.5 (not built in the platform when this was written).
+ * A path resolved to its page (`GET cms/routes/resolve?path=`). `locale` is the language whose slug matched, which may
+ * differ from the request's: redirect to `alternates[<request language>]`. The page is embedded as
+ * `GET cms/pages/{page}` answers it (`include: "content"` adds its components).
  */
-export interface ResolvedRoute extends HalResource {
-  route: CmsRoute;
-  alternates?: Array<{ locale: string; path: string }> | undefined;
+export interface ResolvedRoute extends CmsRoute {
+  _embedded: { page: PageResource; [key: string]: unknown };
 }

@@ -94,3 +94,27 @@ export interface GraphQLResponse<TData = Record<string, unknown>> {
   data?: TData | null | undefined;
   errors?: GraphQLError[] | undefined;
 }
+
+/** `POST tracking/events`. */
+export interface TrackingEventInput {
+  /** The event name (`page_view`, `add_to_cart`, …). */
+  event: string;
+  /** When it happened (ISO 8601); now by default. */
+  timestamp?: string | undefined;
+  /** The page's URL; analytics and ads parameters are removed. */
+  url?: string | null | undefined;
+  title?: string | null | undefined;
+  referrer?: string | null | undefined;
+  /** The campaign parameters of the visit (`source`, `medium`, …; at most 10). */
+  utm?: Record<string, string | null> | null | undefined;
+  /** Anything else about the event (at most 50 keys). */
+  metadata?: Record<string, unknown> | null | undefined;
+  /** The visitor (a UUID), when the client has no `visitorId`. */
+  visitorId?: string | undefined;
+}
+
+/** The answer of `POST tracking/events` (202). */
+export interface TrackingEventRecorded {
+  visitorId: string;
+  [key: string]: unknown;
+}

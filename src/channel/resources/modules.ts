@@ -28,6 +28,9 @@ import type {
   PartnerAccessGrant,
   Subscription,
   SubscriptionChange,
+  SubscriptionChangeInput,
+  SubscriptionChangeQuoteInput,
+  SubscriptionTransition,
 } from "../types/modules.js";
 import type { ChannelInternals } from "./internals.js";
 
@@ -131,7 +134,7 @@ export class Subscriptions {
   }
 
   /** `POST …/{subscription}/cancellation` with `quoteId`: schedules that quote. */
-  cancel(customer: Id, subscription: Id, input: { quoteId: Id }, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
+  cancel(customer: Id, subscription: Id, input: { quoteId: Id; timing?: "immediate" | "period_end" }, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
     return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/cancellation`, input, options);
   }
 
@@ -140,22 +143,31 @@ export class Subscriptions {
     return this.c.http.delete(path`subscriptions/customers/${customer}/${subscription}/cancellation`, options);
   }
 
-  /** `GET …/{subscription}/options`: change options (products, intervals). Source: route contract §10.4. */
-  options(customer: Id, subscription: Id, options?: RequestOptions): Promise<WithMeta<ModuleBody>> {
-    return this.c.http.get(path`subscriptions/customers/${customer}/${subscription}/options`, undefined, options);
+  /**
+   * `GET …/{subscription}/options`: the products and offers the customer may change to, each with the quote at the
+   * default timing (direction, when, what it charges, whether it is allowed).
+   */
+  options(customer: Id, subscription: Id, options?: RequestOptions): Promise<Page<SubscriptionTransition>> {
+    return this.c.http.list(path`subscriptions/customers/${customer}/${subscription}/options`, "transitions", undefined, undefined, options);
   }
 
-  /** `POST …/{subscription}/changes/quote`. Source: route contract §10.4. */
-  quoteChange(customer: Id, subscription: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
+  /**
+   * `POST …/{subscription}/changes/quote` (201): prices a change to another offer (one of the options) or to another
+   * number of seats. Valid while the subscription is unchanged and until `quoteExpiresAt`.
+   */
+  quoteChange(customer: Id, subscription: Id, input: SubscriptionChangeQuoteInput, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
     return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/changes/quote`, input, options);
   }
 
-  /** `POST …/{subscription}/changes`. Source: route contract §10.4. */
-  change(customer: Id, subscription: Id, input: ModuleBody, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
+  /**
+   * `POST …/{subscription}/changes`: confirms a quote. An immediate upgrade answers its order as the `checkout` link:
+   * charged on a valid mandate, else waiting for `commerce.orders.payments.create()`.
+   */
+  change(customer: Id, subscription: Id, input: SubscriptionChangeInput, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
     return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/changes`, input, options);
   }
 
-  /** `DELETE …/{subscription}/changes/{change}`. Source: route contract §10.4. */
+  /** `DELETE …/{subscription}/changes/{change}` (204): withdraws a quoted or scheduled change, or an unpaid upgrade. */
   cancelChange(customer: Id, subscription: Id, change: Id, options?: RequestOptions): Promise<EmptyResponse> {
     return this.c.http.delete(path`subscriptions/customers/${customer}/${subscription}/changes/${change}`, options);
   }
