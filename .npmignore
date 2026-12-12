@@ -1,6 +1,10 @@
 **/*
 !/FUNCTIONS.md
 !/RUNTIMES.md
+!/LEGACY.md
+!/MODULES.md
+!/UPGRADE-2.0.md
+!/CHANGELOG.md
 !/REACT_QUERY.md
 !/**/*.ts
 !/**/*.js
