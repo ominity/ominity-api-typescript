@@ -2,7 +2,7 @@
 
 2.0 adds clients for the **Channel API** (`/api/channel/v1`) and the **Admin API** (`/api/admin/v1`). The 1.x
 client for the legacy API (`/api/v1`) is still there, unchanged, under a new import, and is deprecated: the legacy
-API is frozen and will be switched off at its sunset date.
+API is frozen, with no end date while clients rely on it.
 
 ## 1. Keep things running: the legacy subpath
 

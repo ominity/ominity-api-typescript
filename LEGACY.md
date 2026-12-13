@@ -1,7 +1,7 @@
 > [!WARNING]
 > **Legacy client (deprecated).** This page documents the 1.x `Ominity` client on the legacy API (`/api/v1`), which
-> 2.0 still ships at `@ominity/api-typescript/legacy`, unchanged. The legacy API is frozen and will be switched off at
-> its sunset date. New code uses `ChannelClient` or `AdminClient`: see [README.md](README.md) and
+> 2.0 still ships at `@ominity/api-typescript/legacy`, unchanged. The legacy API is frozen; it has no end date and
+> stays available as long as clients rely on it. New code uses `ChannelClient` or `AdminClient`: see [README.md](README.md) and
 > [UPGRADE-2.0.md](UPGRADE-2.0.md).
 
 # Ominity API Typescript
