@@ -4,6 +4,23 @@
 
 export { AdminClient } from "./client.js";
 export type { AdminClientOptions, AdminKeyInfo, AdminRecord, AdminRecords } from "./client.js";
+export type {
+  AdminBillingDocumentInput,
+  AdminCreditInvoiceInput,
+  AdminCreditLineInput,
+  AdminCreditNoteInput,
+  AdminCreditNotes,
+  AdminDocumentLineInput,
+  AdminInvoiceInput,
+  AdminInvoices,
+  AdminOrderInput,
+  AdminOrderLineInput,
+  AdminOrders,
+  AdminOrderUpdate,
+  AdminPdfParams,
+  AdminRecordPaymentInput,
+  AdminRefundInvoiceInput,
+} from "./commerce.js";
 export type { GraphQLRequest, GraphQLResponse } from "../channel/types/channel.js";
 export { OminityApiError, OminityConfigurationError } from "../kit/errors.js";
 export type { MfaChallenge, MfaMethodOption, OminityErrorCode, QueryProblem } from "../kit/errors.js";

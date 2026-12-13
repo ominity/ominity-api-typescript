@@ -54,6 +54,45 @@ test("AdminClient reads records of a type and runs GraphQL", async () => {
   assert.equal(result.data.products.nodes[0].id, 7);
 });
 
+test("AdminClient writes invoices with If-Match and an idempotency key and reads the execution", async () => {
+  const seen = [];
+  const admin = new AdminClient({
+    baseUrl: "https://shop.example.test",
+    key: "admin-key",
+    fetcher: async (request) => {
+      seen.push({ request, body: request.method === "GET" ? null : await request.text() });
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/pdf")) {
+        return new Response(new Uint8Array([37, 80, 68, 70]), { status: 200, headers: { "content-type": "application/pdf" } });
+      }
+      if (path.endsWith("/issue")) {
+        return new Response(JSON.stringify({ status: 422, code: "invoice.not_draft", title: "Unprocessable Entity", detail: "Validation failed for the request", errors: { invoice: ["Only draft invoices can be issued."] } }), { status: 422, headers: { "content-type": "application/problem+json", "x-execution-id": "exec-2" } });
+      }
+      return new Response(JSON.stringify({ resource: "invoice", id: 42, status: "unpaid", paymentId: 9 }), { status: 200, headers: { "content-type": "application/hal+json", "x-execution-id": "exec-1" } });
+    },
+  });
+
+  const paid = await admin.invoices.recordPayment(42, { amount: 50, reference: "NW-1" }, { ifMatch: "\"abc\"", idempotencyKey: "nw-pay-1" });
+  assert.equal(seen[0].request.method, "POST");
+  assert.equal(new URL(seen[0].request.url).pathname, "/api/admin/v1/commerce/invoices/42/payments");
+  assert.equal(seen[0].request.headers.get("if-match"), "\"abc\"");
+  assert.equal(seen[0].request.headers.get("idempotency-key"), "nw-pay-1");
+  assert.deepEqual(JSON.parse(seen[0].body), { amount: 50, reference: "NW-1" });
+  assert.equal(paid.paymentId, 9);
+  assert.equal(paid.$meta.executionId, "exec-1");
+
+  await admin.orders.removeLine(7, 3);
+  assert.equal(seen[1].request.method, "DELETE");
+  assert.equal(new URL(seen[1].request.url).pathname, "/api/admin/v1/commerce/orders/7/lines/3");
+
+  await assert.rejects(admin.invoices.issue(42), (error) => error.code === "invoice.not_draft" && error.status === 422);
+
+  const pdf = await admin.creditNotes.pdf(5, { rendition: "original" });
+  assert.equal(new URL(seen[3].request.url).pathname, "/api/admin/v1/commerce/credit-notes/5/pdf");
+  assert.equal(new URL(seen[3].request.url).searchParams.get("rendition"), "original");
+  assert.ok(pdf);
+});
+
 test("AdminClient errors are OminityApiError", async () => {
   const admin = new AdminClient({
     baseUrl: "https://shop.example.test",

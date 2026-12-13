@@ -2,7 +2,8 @@
  * The Admin API client (`/api/admin/v1`): server-to-server, with an admin key as the bearer.
  *
  * Every record type an admin key may read is a list and a single row (`records("commerce/products")`), and `graphql()`
- * reads several at once. Writes come with the Admin API's next phases; `request()` reaches anything not wrapped yet.
+ * reads several at once. `orders`, `invoices` and `creditNotes` also write; more record types follow with the Admin
+ * API's next phases, and `request()` reaches anything not wrapped yet.
  */
 
 import { OminityConfigurationError } from "../kit/errors.js";
@@ -16,6 +17,7 @@ import { SDK_METADATA } from "../lib/config.js";
 import { Fetcher, HTTPClient } from "../lib/http.js";
 import type { HalResource } from "../channel/types/common.js";
 import type { GraphQLRequest, GraphQLResponse } from "../channel/types/channel.js";
+import { adminCreditNotes, adminInvoices, adminOrders, type AdminCreditNotes, type AdminInvoices, type AdminOrders } from "./commerce.js";
 
 /** A row of the Admin API: every field of the record type, camelCase. */
 export type AdminRecord = HalResource & Record<string, unknown>;
@@ -83,6 +85,21 @@ export class AdminClient {
       },
     });
     this.http = createRequester(transport);
+  }
+
+  /** Orders: reads, and drafting, changing, confirming and cancelling them (`commerce.orders.*` scopes). */
+  get orders(): AdminOrders {
+    return adminOrders(this.http, this.records("commerce/orders"));
+  }
+
+  /** Invoices: reads, drafts, issuing, payments, crediting and the PDF (`commerce.invoices.*` scopes). */
+  get invoices(): AdminInvoices {
+    return adminInvoices(this.http, this.records("commerce/invoices"));
+  }
+
+  /** Credit notes: reads, drafts, issuing, sending and the PDF (the invoice scopes). */
+  get creditNotes(): AdminCreditNotes {
+    return adminCreditNotes(this.http, this.records("commerce/credit-notes"));
   }
 
   /** `GET whoami`: the admin key and its scopes. */
