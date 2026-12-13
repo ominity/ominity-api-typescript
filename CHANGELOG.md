@@ -24,7 +24,7 @@ A new major with clients for the two new APIs. Upgrading: [UPGRADE-2.0.md](UPGRA
     billing links, content and page routes, tracking, GraphQL, and the Blog, Knowledgebase, Bookings (with a
     customer's bookings, cancelling, participant details and the reschedule link), Subscriptions (with changes of
     offer and seats), Affiliates and Partners modules.
-- `AdminClient` (`@ominity/api-typescript/admin`) for the Admin API: setup, authentication, errors and `whoami`.
+- `AdminClient` (`@ominity/api-typescript/admin`) for the Admin API: setup, authentication, errors, `whoami`, and reading every kind of record the key may see, page by page or with GraphQL.
 - `@ominity/api-typescript/module-kit`: a stable surface for module packages instead of deep imports.
 - Lists answer a page you can loop over with `for await`, following the next pages.
 - Every answer carries its metadata: execution id, idempotency key, context, language, rate limits, ETag and the

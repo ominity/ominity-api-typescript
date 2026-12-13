@@ -1,20 +1,32 @@
 /**
  * The Admin API client (`/api/admin/v1`): server-to-server, with an admin key as the bearer.
  *
- * The Admin API has `GET whoami` only so far; this client grows with its endpoints. Use `request()` / `list()` for
- * endpoints it does not wrap yet.
+ * Every record type an admin key may read is a list and a single row (`records("commerce/products")`), and `graphql()`
+ * reads several at once. Writes come with the Admin API's next phases; `request()` reaches anything not wrapped yet.
  */
 
 import { OminityConfigurationError } from "../kit/errors.js";
 import type { WithMeta } from "../kit/meta.js";
 import type { Page } from "../kit/page.js";
-import type { ListParams } from "../kit/query.js";
+import { getQuery, type GetParams, type ListParams } from "../kit/query.js";
 import { createRequester, Requester } from "../kit/requester.js";
 import { isBrowserRuntime } from "../kit/runtime.js";
 import { RequestOptions, RequestSpec, RetryOptions, Transport } from "../kit/transport.js";
 import { SDK_METADATA } from "../lib/config.js";
 import { Fetcher, HTTPClient } from "../lib/http.js";
 import type { HalResource } from "../channel/types/common.js";
+import type { GraphQLRequest, GraphQLResponse } from "../channel/types/channel.js";
+
+/** A row of the Admin API: every field of the record type, camelCase. */
+export type AdminRecord = HalResource & Record<string, unknown>;
+
+/** The reads of one record type (`GET {path}` and `GET {path}/{id}`); filters, sorts and includes per type. */
+export interface AdminRecords<T = AdminRecord> {
+  /** A page of rows: `filter`, `sort`, `include`, `search`, `limit` (at most 250) and `page`. */
+  list(params?: ListParams, options?: RequestOptions): Promise<Page<T>>;
+  /** One row by id. */
+  get(id: number | string, params?: GetParams, options?: RequestOptions): Promise<WithMeta<T>>;
+}
 
 /** `GET whoami` on the Admin API: the admin key, with its scopes. */
 export interface AdminKeyInfo extends HalResource {
@@ -76,6 +88,23 @@ export class AdminClient {
   /** `GET whoami`: the admin key and its scopes. */
   whoami(options?: RequestOptions): Promise<WithMeta<AdminKeyInfo>> {
     return this.http.get("whoami", undefined, options);
+  }
+
+  /**
+   * The reads of a record type, by its path (`commerce/products`, `commerce/orders`, `bookings/events`; the Admin API
+   * reference lists them). The key needs the type's scope, or none for reference data.
+   */
+  records<T = AdminRecord>(path: string): AdminRecords<T> {
+    const base = path.replace(/^\/+|\/+$/g, "");
+    return {
+      list: (params, options) => this.http.list<T>(base, undefined, params, undefined, options),
+      get: (id, params, options) => this.http.get<T>(`${base}/${encodeURIComponent(String(id))}`, getQuery(params), options),
+    };
+  }
+
+  /** `POST graphql`: reads over the same record types, only those the key's scopes allow. Errors come back in `errors`. */
+  graphql<TData = Record<string, unknown>>(request: GraphQLRequest, options?: RequestOptions): Promise<WithMeta<GraphQLResponse<TData>>> {
+    return this.http.request({ method: "POST", path: "graphql", body: request, accept: "application/json", options });
   }
 
   /** Any request, for endpoints this client does not wrap yet. */

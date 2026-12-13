@@ -22,6 +22,38 @@ test("AdminClient sends the admin key as bearer to /api/admin/v1/whoami", async 
   assert.deepEqual(me.scopes, ["commerce.orders.view"]);
 });
 
+test("AdminClient reads records of a type and runs GraphQL", async () => {
+  const seen = [];
+  const admin = new AdminClient({
+    baseUrl: "https://shop.example.test",
+    key: "admin-key",
+    fetcher: async (request) => {
+      seen.push(request);
+      const path = new URL(request.url).pathname;
+      const body = path.endsWith("/graphql")
+        ? { data: { products: { nodes: [{ id: 7 }] } } }
+        : path.endsWith("/7")
+          ? { resource: "product", id: 7, sku: "NW-7" }
+          : { _embedded: { products: [{ resource: "product", id: 7, sku: "NW-7" }] }, count: 1, _links: { self: { href: request.url } } };
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": path.endsWith("/graphql") ? "application/json" : "application/hal+json" } });
+    },
+  });
+
+  const page = await admin.records("commerce/products").list({ filter: { sku: "NW-7" }, limit: 5 });
+  assert.equal(new URL(seen[0].url).pathname, "/api/admin/v1/commerce/products");
+  assert.equal(new URL(seen[0].url).searchParams.get("filter[sku]"), "NW-7");
+  assert.equal(page.items[0].sku, "NW-7");
+
+  const product = await admin.records("commerce/products").get(7, { include: "offers" });
+  assert.equal(new URL(seen[1].url).pathname, "/api/admin/v1/commerce/products/7");
+  assert.equal(new URL(seen[1].url).searchParams.get("include"), "offers");
+  assert.equal(product.sku, "NW-7");
+
+  const result = await admin.graphql({ query: "{ products { nodes { id } } }" });
+  assert.equal(seen[2].method, "POST");
+  assert.equal(result.data.products.nodes[0].id, 7);
+});
+
 test("AdminClient errors are OminityApiError", async () => {
   const admin = new AdminClient({
     baseUrl: "https://shop.example.test",

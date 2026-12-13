@@ -3,7 +3,8 @@
  */
 
 export { AdminClient } from "./client.js";
-export type { AdminClientOptions, AdminKeyInfo } from "./client.js";
+export type { AdminClientOptions, AdminKeyInfo, AdminRecord, AdminRecords } from "./client.js";
+export type { GraphQLRequest, GraphQLResponse } from "../channel/types/channel.js";
 export { OminityApiError, OminityConfigurationError } from "../kit/errors.js";
 export type { MfaChallenge, MfaMethodOption, OminityErrorCode, QueryProblem } from "../kit/errors.js";
 export { Page } from "../kit/page.js";
