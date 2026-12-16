@@ -1,6 +1,6 @@
 # Modules
 
-Platform modules that add Channel API routes (under `/api/channel/v1/{alias}/…`) get their own npm package, built on
+Platform modules that add Channel API routes (under `/api/channel/v1/extensions/{alias}/…`) get their own npm package, built on
 the **module kit**: `@ominity/api-typescript/module-kit`. Modules import from the kit only; deep imports of SDK
 internals are not part of the public API and are not exported in 2.0.
 
@@ -38,12 +38,12 @@ export class Bookings {
   constructor(private readonly http: Requester) {}
 
   list(params?: ListParams, options?: RequestOptions): Promise<Page<BookingsEvent>> {
-    // Paths are relative to /api/channel/v1/ and start with the module's alias.
-    return this.http.list("bookings/events", "bookingsEvents", params, undefined, options);
+    // Paths are relative to /api/channel/v1/ and start with `extensions/` and the module's alias.
+    return this.http.list("extensions/bookings/events", "bookingsEvents", params, undefined, options);
   }
 
   get(event: number, options?: RequestOptions): Promise<WithMeta<BookingsEvent>> {
-    return this.http.get(path`bookings/events/${event}`, undefined, options);
+    return this.http.get(path`extensions/bookings/events/${event}`, undefined, options);
   }
 }
 

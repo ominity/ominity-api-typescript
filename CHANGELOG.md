@@ -41,6 +41,7 @@ A new major with clients for the two new APIs. Upgrading: [UPGRADE-2.0.md](UPGRA
 - Deep imports (`@ominity/api-typescript/lib/…`, `/sdk/…`, `/funcs/…`) are no longer exported. `/models`,
   `/models/errors`, `/models/operations` and `/types` stay for the legacy client.
 - Node 20 or newer.
+- Extension endpoints are called under `/extensions/` (for example `/api/channel/v1/extensions/bookings/...`).
 
 ### Fixed
 

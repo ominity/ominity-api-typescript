@@ -108,7 +108,7 @@ export class AdminClient {
   }
 
   /**
-   * The reads of a record type, by its path (`commerce/products`, `commerce/orders`, `bookings/events`; the Admin API
+   * The reads of a record type, by its path (`commerce/products`, `commerce/orders`, `extensions/bookings/events`; the Admin API
    * reference lists them). The key needs the type's scope, or none for reference data.
    */
   records<T = AdminRecord>(path: string): AdminRecords<T> {

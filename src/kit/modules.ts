@@ -17,7 +17,7 @@ export interface ChannelModules {}
 
 /** What a module gets from the client: the request API with the client's credentials and context. */
 export interface ChannelModuleContext {
-  /** Requests relative to `/api/channel/v1/` (a module's paths start with its alias: `forms/12`). */
+  /** Requests relative to `/api/channel/v1/` (a module's paths start with `extensions/` and its alias: `extensions/forms/12`). */
   readonly http: Requester;
   /** The installation URL. */
   readonly baseUrl: string;

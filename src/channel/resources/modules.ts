@@ -1,5 +1,5 @@
 /**
- * The modules that ship with every installation, under `/api/channel/v1/{alias}/…`
+ * The modules that ship with every installation, under `/api/channel/v1/extensions/{alias}/…`
  * (`modules/core/{Module}/routes/api/channel.php`). Forms has its own package, `@ominity/api-module-forms`.
  */
 
@@ -55,27 +55,27 @@ class ReadOnly<T> {
   }
 }
 
-/** Blog: `blog/posts`, `blog/categories`, `blog/tags` (public). */
+/** Blog: `extensions/blog/posts`, `extensions/blog/categories`, `extensions/blog/tags` (public). */
 export class Blog {
   readonly posts: ReadOnly<BlogPost>;
   readonly categories: ReadOnly<BlogCategory>;
   readonly tags: ReadOnly<BlogTag>;
 
   constructor(c: ChannelInternals) {
-    this.posts = new ReadOnly(c, "blog/posts", "blogPosts");
-    this.categories = new ReadOnly(c, "blog/categories", "blogCategories");
-    this.tags = new ReadOnly(c, "blog/tags", "blogTags");
+    this.posts = new ReadOnly(c, "extensions/blog/posts", "blogPosts");
+    this.categories = new ReadOnly(c, "extensions/blog/categories", "blogCategories");
+    this.tags = new ReadOnly(c, "extensions/blog/tags", "blogTags");
   }
 }
 
 export class KnowledgebaseArticles extends ReadOnly<KnowledgebaseArticle> {
   constructor(private readonly ch: ChannelInternals) {
-    super(ch, "knowledgebase/articles", "knowledgebaseArticles");
+    super(ch, "extensions/knowledgebase/articles", "knowledgebaseArticles");
   }
 
-  /** `POST knowledgebase/articles/{article}/feedbacks` (limited per visitor). */
+  /** `POST extensions/knowledgebase/articles/{article}/feedbacks` (limited per visitor). */
   feedback(article: Id, input: KnowledgebaseFeedbackInput, options?: RequestOptions): Promise<WithMeta<KnowledgebaseFeedback>> {
-    return this.ch.http.post(path`knowledgebase/articles/${article}/feedbacks`, input, options);
+    return this.ch.http.post(path`extensions/knowledgebase/articles/${article}/feedbacks`, input, options);
   }
 }
 
@@ -87,13 +87,13 @@ export class Knowledgebase {
 
   constructor(private readonly c: ChannelInternals) {
     this.articles = new KnowledgebaseArticles(c);
-    this.categories = new ReadOnly(c, "knowledgebase/categories", "knowledgebaseCategories");
-    this.tags = new ReadOnly(c, "knowledgebase/tags", "knowledgebaseTags");
+    this.categories = new ReadOnly(c, "extensions/knowledgebase/categories", "knowledgebaseCategories");
+    this.tags = new ReadOnly(c, "extensions/knowledgebase/tags", "knowledgebaseTags");
   }
 
-  /** `GET knowledgebase/passages?question=`: passages that answer a question. */
+  /** `GET extensions/knowledgebase/passages?question=`: passages that answer a question. */
   passages(question: string, params?: ListParams, options?: RequestOptions): Promise<Page<KnowledgebasePassage>> {
-    return this.c.http.list("knowledgebase/passages", "knowledgebasePassages", params, { question }, options);
+    return this.c.http.list("extensions/knowledgebase/passages", "knowledgebasePassages", params, { question }, options);
   }
 }
 
@@ -106,61 +106,61 @@ export class Bookings {
   readonly locations: ReadOnly<BookingsLocation>;
 
   constructor(private readonly c: ChannelInternals) {
-    this.events = new ReadOnly(c, "bookings/events", "bookingsEvents");
-    this.locations = new ReadOnly(c, "bookings/locations", "bookingsLocations");
+    this.events = new ReadOnly(c, "extensions/bookings/events", "bookingsEvents");
+    this.locations = new ReadOnly(c, "extensions/bookings/locations", "bookingsLocations");
   }
 
-  /** `GET bookings/customers/{customer}/bookings`: the customer's bookings (`bookings.bookings.view`). */
+  /** `GET extensions/bookings/customers/{customer}/bookings`: the customer's bookings (`bookings.bookings.view`). */
   list(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<Booking>> {
-    return this.c.http.list(path`bookings/customers/${customer}/bookings`, "bookings", params, undefined, options);
+    return this.c.http.list(path`extensions/bookings/customers/${customer}/bookings`, "bookings", params, undefined, options);
   }
 
-  /** `GET bookings/{booking}`. Include `eventOccurrence.event` and `participants` to show it in full. */
+  /** `GET extensions/bookings/{booking}`. Include `eventOccurrence.event` and `participants` to show it in full. */
   get(booking: Id, params?: GetParams, options?: RequestOptions): Promise<WithMeta<Booking>> {
-    return this.c.http.get(path`bookings/${booking}`, getQuery(params), options);
+    return this.c.http.get(path`extensions/bookings/${booking}`, getQuery(params), options);
   }
 
   /**
-   * `POST bookings/{booking}/cancellation`: a pending or confirmed booking without an order, before its occurrence
+   * `POST extensions/bookings/{booking}/cancellation`: a pending or confirmed booking without an order, before its occurrence
    * starts. 422 `booking.cancel_through_order` (cancel the order instead), `booking.not_cancellable` or
    * `booking.occurrence_started`.
    */
   cancel(booking: Id, options?: RequestOptions): Promise<WithMeta<Booking>> {
-    return this.c.http.post(path`bookings/${booking}/cancellation`, {}, options);
+    return this.c.http.post(path`extensions/bookings/${booking}/cancellation`, {}, options);
   }
 
-  /** `GET bookings/{booking}/participants`. */
+  /** `GET extensions/bookings/{booking}/participants`. */
   participants(booking: Id, params?: ListParams, options?: RequestOptions): Promise<Page<BookingParticipant>> {
-    return this.c.http.list(path`bookings/${booking}/participants`, "bookingsParticipants", params, undefined, options);
+    return this.c.http.list(path`extensions/bookings/${booking}/participants`, "bookingsParticipants", params, undefined, options);
   }
 
-  /** `PATCH bookings/{booking}/participants/{participant}`; 422 `booking.not_editable` once the booking is closed. */
+  /** `PATCH extensions/bookings/{booking}/participants/{participant}`; 422 `booking.not_editable` once the booking is closed. */
   updateParticipant(booking: Id, participant: Id, input: BookingParticipantInput, options?: RequestOptions): Promise<WithMeta<BookingParticipant>> {
-    return this.c.http.patch(path`bookings/${booking}/participants/${participant}`, input, options);
+    return this.c.http.patch(path`extensions/bookings/${booking}/participants/${participant}`, input, options);
   }
 
-  /** `GET bookings/reschedule-requests/token/{token}`, with the booking to move embedded as `oldBooking`. */
+  /** `GET extensions/bookings/reschedule-requests/token/{token}`, with the booking to move embedded as `oldBooking`. */
   rescheduleRequest(token: string, options?: RequestOptions): Promise<WithMeta<BookingRescheduleRequest>> {
-    return this.c.http.get(path`bookings/reschedule-requests/token/${token}`, undefined, options);
+    return this.c.http.get(path`extensions/bookings/reschedule-requests/token/${token}`, undefined, options);
   }
 
   /**
-   * `POST bookings/reschedule-requests/token/{token}/complete`: moves the booking to another open occurrence of the
+   * `POST extensions/bookings/reschedule-requests/token/{token}/complete`: moves the booking to another open occurrence of the
    * same event. 422 `booking.reschedule_expired`, `booking.reschedule_closed`, `booking.reschedule_other_event`,
    * `booking.same_occurrence` or `booking.occurrence_not_open`.
    */
   completeReschedule(token: string, eventOccurrenceId: string, options?: RequestOptions): Promise<WithMeta<BookingRescheduleRequest>> {
-    return this.c.http.post(path`bookings/reschedule-requests/token/${token}/complete`, { eventOccurrenceId }, options);
+    return this.c.http.post(path`extensions/bookings/reschedule-requests/token/${token}/complete`, { eventOccurrenceId }, options);
   }
 
-  /** `GET bookings/events/{event}/occurrences`. */
+  /** `GET extensions/bookings/events/{event}/occurrences`. */
   occurrences(event: Id, params?: ListParams, options?: RequestOptions): Promise<Page<BookingsOccurrence>> {
-    return this.c.http.list(path`bookings/events/${event}/occurrences`, "bookingsEventOccurrences", params, undefined, options);
+    return this.c.http.list(path`extensions/bookings/events/${event}/occurrences`, "bookingsEventOccurrences", params, undefined, options);
   }
 
-  /** `GET bookings/events/{event}/occurrences/{occurrence}`. */
+  /** `GET extensions/bookings/events/{event}/occurrences/{occurrence}`. */
   occurrence(event: Id, occurrence: Id, params?: GetParams, options?: RequestOptions): Promise<WithMeta<BookingsOccurrence>> {
-    return this.c.http.get(path`bookings/events/${event}/occurrences/${occurrence}`, getQuery(params), options);
+    return this.c.http.get(path`extensions/bookings/events/${event}/occurrences/${occurrence}`, getQuery(params), options);
   }
 }
 
@@ -168,29 +168,29 @@ export class Bookings {
 export class Subscriptions {
   constructor(private readonly c: ChannelInternals) {}
 
-  /** `GET subscriptions/customers/{customer}`. */
+  /** `GET extensions/subscriptions/customers/{customer}`. */
   list(customer: Id, params?: ListParams, options?: RequestOptions): Promise<Page<Subscription>> {
-    return this.c.http.list(path`subscriptions/customers/${customer}`, "subscriptions", params, undefined, options);
+    return this.c.http.list(path`extensions/subscriptions/customers/${customer}`, "subscriptions", params, undefined, options);
   }
 
-  /** `GET subscriptions/customers/{customer}/{subscription}`. */
+  /** `GET extensions/subscriptions/customers/{customer}/{subscription}`. */
   get(customer: Id, subscription: Id, params?: GetParams, options?: RequestOptions): Promise<WithMeta<Subscription>> {
-    return this.c.http.get(path`subscriptions/customers/${customer}/${subscription}`, getQuery(params), options);
+    return this.c.http.get(path`extensions/subscriptions/customers/${customer}/${subscription}`, getQuery(params), options);
   }
 
   /** `POST …/{subscription}/cancellation` without a quote: a cancellation quote. */
   quoteCancellation(customer: Id, subscription: Id, input: { timing?: "immediate" | "period_end" } = {}, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
-    return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/cancellation`, input, options);
+    return this.c.http.post(path`extensions/subscriptions/customers/${customer}/${subscription}/cancellation`, input, options);
   }
 
   /** `POST …/{subscription}/cancellation` with `quoteId`: schedules that quote. */
   cancel(customer: Id, subscription: Id, input: { quoteId: Id; timing?: "immediate" | "period_end" }, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
-    return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/cancellation`, input, options);
+    return this.c.http.post(path`extensions/subscriptions/customers/${customer}/${subscription}/cancellation`, input, options);
   }
 
   /** `DELETE …/{subscription}/cancellation`: withdraws the cancellation. */
   withdrawCancellation(customer: Id, subscription: Id, options?: RequestOptions): Promise<EmptyResponse> {
-    return this.c.http.delete(path`subscriptions/customers/${customer}/${subscription}/cancellation`, options);
+    return this.c.http.delete(path`extensions/subscriptions/customers/${customer}/${subscription}/cancellation`, options);
   }
 
   /**
@@ -198,7 +198,7 @@ export class Subscriptions {
    * default timing (direction, when, what it charges, whether it is allowed).
    */
   options(customer: Id, subscription: Id, options?: RequestOptions): Promise<Page<SubscriptionTransition>> {
-    return this.c.http.list(path`subscriptions/customers/${customer}/${subscription}/options`, "transitions", undefined, undefined, options);
+    return this.c.http.list(path`extensions/subscriptions/customers/${customer}/${subscription}/options`, "transitions", undefined, undefined, options);
   }
 
   /**
@@ -206,7 +206,7 @@ export class Subscriptions {
    * number of seats. Valid while the subscription is unchanged and until `quoteExpiresAt`.
    */
   quoteChange(customer: Id, subscription: Id, input: SubscriptionChangeQuoteInput, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
-    return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/changes/quote`, input, options);
+    return this.c.http.post(path`extensions/subscriptions/customers/${customer}/${subscription}/changes/quote`, input, options);
   }
 
   /**
@@ -214,12 +214,12 @@ export class Subscriptions {
    * charged on a valid mandate, else waiting for `commerce.orders.payments.create()`.
    */
   change(customer: Id, subscription: Id, input: SubscriptionChangeInput, options?: RequestOptions): Promise<WithMeta<SubscriptionChange>> {
-    return this.c.http.post(path`subscriptions/customers/${customer}/${subscription}/changes`, input, options);
+    return this.c.http.post(path`extensions/subscriptions/customers/${customer}/${subscription}/changes`, input, options);
   }
 
   /** `DELETE …/{subscription}/changes/{change}` (204): withdraws a quoted or scheduled change, or an unpaid upgrade. */
   cancelChange(customer: Id, subscription: Id, change: Id, options?: RequestOptions): Promise<EmptyResponse> {
-    return this.c.http.delete(path`subscriptions/customers/${customer}/${subscription}/changes/${change}`, options);
+    return this.c.http.delete(path`extensions/subscriptions/customers/${customer}/${subscription}/changes/${change}`, options);
   }
 }
 
@@ -228,10 +228,10 @@ export class Affiliates {
   constructor(private readonly c: ChannelInternals) {}
 
   private base(customer: Id): string {
-    return path`affiliates/customers/${customer}`;
+    return path`extensions/affiliates/customers/${customer}`;
   }
 
-  /** `GET affiliates/customers/{customer}/affiliate`. */
+  /** `GET extensions/affiliates/customers/{customer}/affiliate`. */
   getAffiliate(customer: Id, options?: RequestOptions): Promise<WithMeta<AffiliateRelationship>> {
     return this.c.http.get(`${this.base(customer)}/affiliate`, undefined, options);
   }
@@ -317,14 +317,14 @@ export class Partners {
   constructor(private readonly c: ChannelInternals) {}
 
   private base(customer: Id): string {
-    return path`partners/customers/${customer}`;
+    return path`extensions/partners/customers/${customer}`;
   }
 
   private seg(id: Id): string {
     return encodeURIComponent(String(id));
   }
 
-  /** `GET partners/customers/{customer}/partner`. */
+  /** `GET extensions/partners/customers/{customer}/partner`. */
   getPartner(customer: Id, options?: RequestOptions): Promise<WithMeta<Partner>> {
     return this.c.http.get(`${this.base(customer)}/partner`, undefined, options);
   }
