@@ -162,6 +162,15 @@ test("admin meter usage sends arrays as indexed parameters, which the usage quer
   assert.equal(usage.rows[0].value, "1250");
 });
 
+test("admin metering: issuing a grant answers with the grant (201)", async () => {
+  const { admin, seen } = recordingAdmin(json({ resource: "meteringGrant", id: 21, subscriptionId: 9, featureId: 3, feature: "api_requests", amount: "10000", source: "manual", reason: "Launch week", effectiveFrom: "2026-12-20T00:00:00Z", expiresAt: null, revokedAt: null, createdAt: "2026-12-20T10:00:00Z" }, 201, "application/hal+json"));
+  const grant = await admin.metering.grants.issue(3, { subscriptionId: 9, amount: "10000", reason: "Launch week" });
+  assert.equal(seen[0].url.pathname, "/api/admin/v1/extensions/metering/features/3/grants");
+  assert.equal(grant.id, 21);
+  assert.equal(grant.amount, "10000");
+  assert.equal(grant.$meta.status, 201);
+});
+
 test("admin metering lists read the query definitions' _embedded key", async () => {
   const { admin } = recordingAdmin(json({ _embedded: { meteringSpendingLimits: [{ id: 5, amount: "200", reached: false }] }, count: 1, _links: {} }, 200, "application/hal+json"));
   const page = await admin.metering.spendingLimits.list({ filter: { customerId: 7 } });

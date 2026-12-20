@@ -412,10 +412,9 @@ export interface AdminThresholds extends AdminRecords<Threshold> {
 export interface AdminGrants extends AdminRecords<MeteringGrant> {
   /**
    * `POST features/{feature}/grants` (201): extra quantity of a metered feature for a subscription, in every period
-   * from `effectiveFrom` until `expiresAt`. The API answers with the feature, not the grant: list the subscription's
-   * grants to read it.
+   * from `effectiveFrom` until `expiresAt`. Answers with the grant.
    */
-  issue(feature: Id, input: IssueGrantInput, options?: RequestOptions): Answer<Feature>;
+  issue(feature: Id, input: IssueGrantInput, options?: RequestOptions): Answer<MeteringGrant>;
   /** `POST grants/{grant}/revoke`: stops adding to the limit at once; revoking twice changes nothing. */
   revoke(grant: Id, options?: RequestOptions): Answer<MeteringGrant>;
 }
