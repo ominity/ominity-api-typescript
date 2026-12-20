@@ -5,3 +5,4 @@ export type * from "./cms.js";
 export type * from "./auth.js";
 export type * from "./account.js";
 export type * from "./modules.js";
+export type * from "./metering.js";

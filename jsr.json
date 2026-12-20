@@ -5,6 +5,7 @@
     ".": "./src/index.ts",
     "./channel": "./src/channel/index.ts",
     "./admin": "./src/admin/index.ts",
+    "./ingest": "./src/ingest/index.ts",
     "./module-kit": "./src/module-kit/index.ts",
     "./legacy": "./src/legacy/index.ts",
     "./types": "./src/types/index.ts",

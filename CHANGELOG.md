@@ -25,6 +25,19 @@ A new major with clients for the two new APIs. Upgrading: [UPGRADE-2.0.md](UPGRA
     customer's bookings, cancelling, participant details and the reschedule link), Subscriptions (with changes of
     offer and seats), Affiliates and Partners modules.
 - `AdminClient` (`@ominity/api-typescript/admin`) for the Admin API: setup, authentication, errors, `whoami`, reading every kind of record the key may see, page by page or with GraphQL, and working with orders, invoices and credit notes: drafting, issuing, payments, payment links, crediting, refunds and PDF downloads.
+- Usage-based billing:
+  - `ChannelClient.metering`: a customer's usage so far with the forecast to the end of the period, per subscription
+    and in total; a subscription's usage statement, what its plan gives (with what is used and left) and the extra
+    quantity granted; spending limits the customer sets on the whole account or one subscription (list, set, change,
+    remove); prepaid credit bought and buying more; automatic top-up.
+  - A customer's prepaid credit balance and its history (`commerce.customers.credit` and `creditEntries`), on the
+    Channel and Admin clients.
+  - `AdminClient.metering`: usage of customers, subscriptions and meters, and meters, event sources and their keys,
+    subjects, usage events (replaying rejected ones), billing periods, features, grants, thresholds, spending
+    limits, top-ups and automatic top-ups.
+  - `IngestClient` (`@ominity/api-typescript/ingest`, servers only): send usage events in batches, look up an event,
+    ask whether a subject may use a feature, and reserve, commit or release a quantity before using it. A refused
+    reservation comes back with its reason instead of an error.
 - `@ominity/api-typescript/module-kit`: a stable surface for module packages instead of deep imports.
 - Lists answer a page you can loop over with `for await`, following the next pages.
 - Every answer carries its metadata: execution id, idempotency key, context, language, rate limits, ETag and the

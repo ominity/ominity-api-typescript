@@ -10,6 +10,7 @@ export * from "./resources/commerce.js";
 export { Cms, ContentEntries, Layouts, Menus, Pages, Routes } from "./resources/cms.js";
 export { Auth, SocialProviders } from "./resources/auth.js";
 export { AccountMfaMethods, AccountPasskeys, AccountResource } from "./resources/account.js";
+export { Metering, MeteringAutoTopUps, MeteringSpendingLimits, MeteringTopUps } from "./resources/metering.js";
 export { Affiliates, Blog, Bookings, Knowledgebase, KnowledgebaseArticles, Partners, Subscriptions } from "./resources/modules.js";
 export type * from "./types/index.js";
 export { OminityApiError, OminityConfigurationError } from "../kit/errors.js";

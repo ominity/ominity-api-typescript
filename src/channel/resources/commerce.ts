@@ -27,6 +27,7 @@ import type {
   UpdateCustomerInput,
 } from "../types/account.js";
 import type { Id } from "../types/common.js";
+import type { CreditEntriesParams, CreditEntry, CustomerCredit } from "../types/metering.js";
 import type {
   Cart,
   CartInput,
@@ -477,6 +478,19 @@ export class Customers {
   /** `GET commerce/customers/{customer}/billing-account`. */
   billingAccount(customer: Id, options?: RequestOptions): Promise<WithMeta<BillingAccount>> {
     return this.c.http.get(path`commerce/customers/${customer}/billing-account`, undefined, options);
+  }
+
+  /**
+   * `GET commerce/customers/{customer}/credit`: prepaid credit per currency (balance, held, available) of the
+   * customer's default billing account ("view invoices").
+   */
+  credit(customer: Id, options?: RequestOptions): Promise<WithMeta<CustomerCredit>> {
+    return this.c.http.get(path`commerce/customers/${customer}/credit`, undefined, options);
+  }
+
+  /** `GET commerce/customers/{customer}/credit/entries`: the credit ledger, newest first (`currency`, `page`, `limit`). */
+  creditEntries(customer: Id, params?: CreditEntriesParams, options?: RequestOptions): Promise<Page<CreditEntry>> {
+    return this.c.http.list(path`commerce/customers/${customer}/credit/entries`, "creditEntries", { page: params?.page, limit: params?.limit }, { currency: params?.currency }, options);
   }
 
   /** `GET commerce/customers/{customer}/roles`: the roles the channel offers. */

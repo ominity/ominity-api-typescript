@@ -18,6 +18,8 @@ Since 2.0 the package has two families of code:
     platform path (`path\`…${id}\`` encodes segments). Doc comment: the method and path.
   - `src/channel/types/*`: resource interfaces from the resource's `channelFields()`, extending `HalResource`.
   - `src/admin/*`: `AdminClient`.
+  - `src/ingest/*`: `IngestClient` for the ingestion API (`/api/ingest/v1`, metering source keys), its own subpath
+    `@ominity/api-typescript/ingest`; servers only, like the Admin client.
   - `src/module-kit/index.ts`: the stable surface for module packages. Additions only within a major.
   - `src/index.ts`: **types only** (C5). Never add a runtime export to the root.
 - **Legacy client** (`src/legacy/index.ts` re-exports `lib`, `funcs`, `sdk`, `models`): the rules below

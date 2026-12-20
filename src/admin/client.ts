@@ -2,7 +2,7 @@
  * The Admin API client (`/api/admin/v1`): server-to-server, with an admin key as the bearer.
  *
  * Every record type an admin key may read is a list and a single row (`records("commerce/products")`), and `graphql()`
- * reads several at once. `orders`, `invoices` and `creditNotes` also write; more record types follow with the Admin
+ * reads several at once. `orders`, `invoices`, `creditNotes` and `metering` also write; more record types follow with the Admin
  * API's next phases, and `request()` reaches anything not wrapped yet.
  */
 
@@ -17,7 +17,8 @@ import { SDK_METADATA } from "../lib/config.js";
 import { Fetcher, HTTPClient } from "../lib/http.js";
 import type { HalResource } from "../channel/types/common.js";
 import type { GraphQLRequest, GraphQLResponse } from "../channel/types/channel.js";
-import { adminCreditNotes, adminInvoices, adminOrders, type AdminCreditNotes, type AdminInvoices, type AdminOrders } from "./commerce.js";
+import { adminCreditNotes, adminCustomers, adminInvoices, adminOrders, type AdminCreditNotes, type AdminCustomers, type AdminInvoices, type AdminOrders } from "./commerce.js";
+import { adminMetering, type AdminMetering } from "./metering.js";
 
 /** A row of the Admin API: every field of the record type, camelCase. */
 export type AdminRecord = HalResource & Record<string, unknown>;
@@ -100,6 +101,19 @@ export class AdminClient {
   /** Credit notes: reads, drafts, issuing, sending and the PDF (the invoice scopes). */
   get creditNotes(): AdminCreditNotes {
     return adminCreditNotes(this.http, this.records("commerce/credit-notes"));
+  }
+
+  /** Customers: reads, and their prepaid credit and its ledger (`commerce.customers.view`). */
+  get customers(): AdminCustomers {
+    return adminCustomers(this.http, this.records("commerce/customers"));
+  }
+
+  /**
+   * Metering (`extensions/metering`): usage and forecasts, meters, sources, subjects, events, billing periods,
+   * features, grants, thresholds, spending limits, top-ups and automatic top-ups.
+   */
+  get metering(): AdminMetering {
+    return adminMetering(this.http, (path) => this.records(path));
   }
 
   /** `GET whoami`: the admin key and its scopes. */

@@ -1,7 +1,9 @@
 // Compile-time checks of the public surface (run by `npm run test:types` after the build).
 import type { ChannelClient as ChannelClientType, Product, WithMeta } from "@ominity/api-typescript";
 import { ChannelClient as RootChannelClient } from "@ominity/api-typescript";
+import type { CustomerUsage, ReserveResult, SpendingLimit } from "@ominity/api-typescript";
 import { AdminClient } from "@ominity/api-typescript/admin";
+import { IngestClient } from "@ominity/api-typescript/ingest";
 import { ChannelClient, OminityApiError, type Page } from "@ominity/api-typescript/channel";
 import { Ominity } from "@ominity/api-typescript/legacy";
 import type { ChannelModuleDefinition, Requester } from "@ominity/api-typescript/module-kit";
@@ -41,5 +43,11 @@ export async function check(): Promise<void> {
       void fields;
     }
   }
-  void [executionId, http, token];
+  const usage: WithMeta<CustomerUsage> = await client.metering.usage(7);
+  const forecast: string | null | undefined = usage.totals[0]?.forecastAmount;
+  const limits: Page<SpendingLimit> = await client.metering.spendingLimits.list(7);
+  const ingest = new IngestClient({ baseUrl: "https://shop.example.test", key: "omi_ing_test" });
+  const reserved: ReserveResult = await ingest.entitlements.reserve({ subject: "ws_1", feature: "api_requests", quantity: "1" });
+  const reservationId: string | undefined = reserved.allowed ? reserved.id : undefined;
+  void [executionId, http, token, forecast, limits, reservationId];
 }

@@ -1,5 +1,5 @@
 /**
- * Writes of the Admin API on orders, invoices and credit notes (Admin API phase A2). Each runs the same action as the
+ * Writes of the Admin API on orders, invoices and credit notes (Admin API phase A2), and a customer's prepaid credit. Each runs the same action as the
  * admin pages, with the key as actor, and answers with the record as its read shows it.
  *
  * Every method takes `RequestOptions`: `idempotencyKey` makes a retry safe (one is generated when left out), `ifMatch`
@@ -11,6 +11,9 @@
 import type { WithMeta } from "../kit/meta.js";
 import type { EmptyResponse, Requester } from "../kit/requester.js";
 import type { BinaryResponse, RequestOptions } from "../kit/transport.js";
+import type { Page } from "../kit/page.js";
+import { path } from "../kit/query.js";
+import type { CreditEntriesParams, CreditEntry, CustomerCredit } from "../channel/types/metering.js";
 import type { AdminRecord, AdminRecords } from "./client.js";
 
 /** A line of an invoice or credit note draft. Amounts exclude VAT; `id` keeps an existing line. */
@@ -169,6 +172,21 @@ export interface AdminCreditNotes extends AdminRecords {
   issue(creditNote: Id, input?: { send?: boolean }, options?: RequestOptions): Answer;
   send(creditNote: Id, options?: RequestOptions): Answer;
   pdf(creditNote: Id, params?: AdminPdfParams, options?: RequestOptions): Promise<BinaryResponse>;
+}
+
+export interface AdminCustomers extends AdminRecords {
+  /** `GET commerce/customers/{customer}/credit`: prepaid credit per currency (balance, held, available). */
+  credit(customer: Id, options?: RequestOptions): Answer<CustomerCredit>;
+  /** `GET commerce/customers/{customer}/credit/entries`: the credit ledger, newest first (`currency`, `page`, `limit`). */
+  creditEntries(customer: Id, params?: CreditEntriesParams, options?: RequestOptions): Promise<Page<CreditEntry>>;
+}
+
+export function adminCustomers(http: Requester, records: AdminRecords): AdminCustomers {
+  return {
+    ...records,
+    credit: (customer, options) => http.get(path`commerce/customers/${customer}/credit`, undefined, options),
+    creditEntries: (customer, params, options) => http.list(path`commerce/customers/${customer}/credit/entries`, "creditEntries", { page: params?.page, limit: params?.limit }, { currency: params?.currency }, options),
+  };
 }
 
 export function adminOrders(http: Requester, records: AdminRecords): AdminOrders {

@@ -6,6 +6,7 @@ TypeScript clients for the Ominity APIs:
 | --- | --- | --- |
 | `@ominity/api-typescript/channel` | `ChannelClient` | The Channel API (`/api/channel/v1`): storefronts, apps and their servers |
 | `@ominity/api-typescript/admin` | `AdminClient` | The Admin API (`/api/admin/v1`): servers |
+| `@ominity/api-typescript/ingest` | `IngestClient` | The ingestion API (`/api/ingest/v1`): servers sending usage and asking before using a feature |
 | `@ominity/api-typescript/module-kit` | — | Module packages (`@ominity/api-module-forms`, …) |
 | `@ominity/api-typescript/legacy` | `Ominity` | The legacy API (`/api/v1`), **deprecated**, unchanged from 1.x ([LEGACY.md](LEGACY.md)) |
 | `@ominity/api-typescript` | — | Types only |
@@ -25,7 +26,9 @@ Coming from 1.x? Read [UPGRADE-2.0.md](UPGRADE-2.0.md). Documentation: https://d
   - [Errors](#errors)
   - [Retries, timeouts and idempotency](#retries-timeouts-and-idempotency)
   - [What the client covers](#what-the-client-covers)
+  - [Usage and spending limits](#usage-and-spending-limits)
 - [Admin API](#admin-api)
+- [Ingestion API](#ingestion-api)
 - [Modules](#modules)
 - [Legacy client](#legacy-client)
 - [Development](#development)
@@ -263,7 +266,7 @@ resources' Channel API fields).
 | `commerce.carts` | `create`, `get`, `update`, `shippingMethods`, `checkout`, `items.add/update/delete` |
 | `commerce.paymentMethods` | `list`, `issuers` |
 | `commerce.orders` | `get`, `payments.create`, `payments.list/get`, `cancel` |
-| `commerce.customers` | `get`, `orders`, `invoices`, `settings`, `updateSettings`, `billingAccount`, `addresses.*`, `billingLink.*`, `billingClients.*`, `update`, `roles`, `groups`, `users.*`, `invitations.*`, `mandates.*`, `payments.*` |
+| `commerce.customers` | `get`, `orders`, `invoices`, `settings`, `updateSettings`, `billingAccount`, `credit`, `creditEntries`, `addresses.*`, `billingLink.*`, `billingClients.*`, `update`, `roles`, `groups`, `users.*`, `invitations.*`, `mandates.*`, `payments.*` |
 | `commerce.invoices` | `get`, `pdf` |
 | `commerce` | `customerPermissions`, `validateVatNumber` |
 | `cms` | `pages.list/get`, `menus.list/get`, `layouts.get`, `content.list/get`, `routes.list/resolve` |
@@ -273,6 +276,7 @@ resources' Channel API fields).
 | `knowledgebase` | `articles.list/get/feedback`, `passages`, `categories`, `tags` |
 | `bookings` | `events`, `locations` (`list`, `get`), `occurrences`, `occurrence` |
 | `subscriptions` | `list`, `get`, `quoteCancellation`, `cancel`, `withdrawCancellation`, `options`, `quoteChange`, `change`, `cancelChange` |
+| `metering` | `usage`, `subscriptionUsage`, `entitlements`, `grants`, `spendingLimits.list/create/update/delete`, `topUps.list/buy`, `autoTopUps.list/save` |
 | `affiliates`, `partners` | every route of the modules (customer-scoped) |
 
 Forms is a separate package: [`@ominity/api-module-forms`](https://www.npmjs.com/package/@ominity/api-module-forms).
@@ -280,6 +284,37 @@ Forms is a separate package: [`@ominity/api-module-forms`](https://www.npmjs.com
 Bodies come back as the API sends them, typed from the fields the Channel API shows; `_links` and `_embedded` are
 kept (`product._embedded?.category`). Types are not checked at runtime, so a field added to the API reaches you
 without a release.
+
+### Usage and spending limits
+
+For customers on usage-based plans: what they used so far this period, the forecast to the period's end, the limits
+they set themselves, what their plan gives them, and prepaid credit. The signed-in user acts for the customer in the
+path. Money and quantities are decimal strings (`"61.2"`); format them, do not do arithmetic on them as floats.
+
+```ts
+const usage = await ominity.metering.usage(customerId);
+for (const total of usage.totals) {
+  console.log(total.currency, total.estimatedAmount, "so far, about", total.forecastAmount ?? "?", "by the end of the period");
+}
+
+// Per subscription: the current period line by line, and the billed periods.
+const statement = await ominity.metering.subscriptionUsage(customerId, subscriptionId);
+// What the plan gives: on/off features, values, and for metered features the limit, used and remaining.
+const { features } = await ominity.metering.entitlements(customerId, subscriptionId);
+
+// A limit on the whole account (or one subscription with subscriptionId). "stop" refuses paid usage at the limit.
+await ominity.metering.spendingLimits.create(customerId, { currency: "EUR", amount: "200.00", warnAt: 80, onReach: "stop" });
+const limits = await ominity.metering.spendingLimits.list(customerId); // spent, reached, warned
+
+// Prepaid credit: the balance and its ledger, buying credit (an order to pay) and automatic top-up.
+const credit = await ominity.commerce.customers.credit(customerId);
+const entries = await ominity.commerce.customers.creditEntries(customerId, { currency: "EUR" });
+const topUp = await ominity.metering.topUps.buy(customerId, { amount: "50.00", currency: "EUR" });
+await ominity.commerce.orders.payments.create(topUp.orderId!, { paymentMethodId, redirectUrl });
+await ominity.metering.autoTopUps.save(customerId, { currency: "EUR", enabled: true, below: "10.00", amount: "50.00", monthlyLimit: "200.00" });
+```
+
+Usage figures are estimates: usage still arriving can change them, and limits are measured every few minutes.
 
 ## Admin API
 
@@ -290,8 +325,87 @@ const admin = new AdminClient({ baseUrl: "https://shop.example.test", key: proce
 const me = await admin.whoami(); // { kind: "admin", scopes: [...] }
 ```
 
-The admin key is the bearer. The Admin API has `whoami` only so far; `admin.request()` and `admin.list()` reach
-endpoints the client does not wrap yet. The client refuses to run in a browser.
+The admin key is the bearer. `admin.records(path)` reads any record type; `orders`, `invoices`, `creditNotes`,
+`customers` (with `credit` and `creditEntries`) and `metering` are wrapped with their writes; `admin.request()` and
+`admin.list()` reach endpoints the client does not wrap yet. The client refuses to run in a browser.
+
+Metering (`admin.metering`): `customerUsage`, `subscriptionUsage`, `subscriptionEntitlements`, and the reads (`list`,
+`get`) of `meters`, `sources`, `subjects`, `events`, `billingPeriods`, `topUps`, `autoTopUps`, `features`,
+`thresholds`, `grants` and `spendingLimits`, with their writes:
+
+| Namespace | Writes |
+| --- | --- |
+| `meters` | `create`, `update`, `addVersion`, `usage` (per window, subject and dimension) |
+| `sources` | `create`, `update`, `issueKey`, `revokeKey`, `sendEvents` |
+| `subjects` | `create`, `assign`, `endAssignment` |
+| `events` | `replay` |
+| `billingPeriods` | `retry` |
+| `topUps` | `buy` |
+| `autoTopUps` | `save` |
+| `features` | `create`, `update`, `setOfferValue` |
+| `thresholds` | `create`, `update` |
+| `grants` | `issue`, `revoke` |
+| `spendingLimits` | `create`, `update`, `delete` |
+
+```ts
+const usage = await admin.metering.customerUsage(7);
+const daily = await admin.metering.meters.usage(2, { from: "2026-12-01T00:00:00Z", to: "2027-01-01T00:00:00Z", window: "day", groupBy: ["subject"] });
+await admin.metering.grants.issue(featureId, { subscriptionId: 9, amount: "10000", reason: "Launch week" });
+```
+
+## Ingestion API
+
+For integrations that send usage and ask before using a metered feature. Server-to-server: the bearer is a metering
+source key (`omi_ing_…`), which decides the source of every event. The client refuses to run in a browser; never ship
+a source key to one.
+
+```ts
+import { IngestClient } from "@ominity/api-typescript/ingest";
+
+const ingest = new IngestClient({ baseUrl: "https://shop.example.test", key: process.env.OMINITY_INGEST_KEY! });
+
+// Usage events (CloudEvents 1.0; specversion is filled in). Reuse an event's id when you retry: it is a duplicate then.
+const result = await ingest.events.send([
+  { id: "req-8f2c", source: "//api.example.test", type: "api.request", subject: "workspace_42", time: new Date().toISOString(), data: { tokens: 812 } },
+]);
+if (result.rejected > 0) {
+  console.warn(result.results.filter((r) => r.status === "rejected"));
+}
+const event = await ingest.events.get("req-8f2c"); // accepted, processed or rejected (errorCode)
+
+// Ask first (advisory: usage arrives with a short delay) ...
+const decision = await ingest.entitlements.check({ subject: "workspace_42", feature: "api_requests", quantity: "1" });
+
+// ... or hold the quantity when a hard limit must hold, then commit what was used or release it.
+const reservation = await ingest.entitlements.reserve(
+  { subject: "workspace_42", feature: "gpu_minutes", quantity: "30", ttlSeconds: 600 },
+  { idempotencyKey: `job-${jobId}` },
+);
+if (!reservation.allowed) {
+  throw new Error(`Refused: ${reservation.reason}`);
+}
+try {
+  const used = await runJob();
+  await ingest.entitlements.commit(reservation.id, { quantity: String(used) });
+} catch (error) {
+  await ingest.entitlements.release(reservation.id);
+  throw error;
+}
+```
+
+A refused reservation is returned (with `allowed: false`), not thrown. The reasons:
+
+| `reason` | Meaning |
+| --- | --- |
+| `limit_reached` | A hard limit of the plan would be passed. |
+| `soft_limit_overage` | A soft limit is passed. Still allowed: the use is billed as overage. |
+| `spending_limit_reached` | The customer's spending limit with "stop" is reached. |
+| `insufficient_balance` | Reservations: the prepaid credit cannot pay for it. |
+| `suspended` | The subscription is suspended. |
+| `disabled` | An on/off feature is off in the plan. |
+| `no_entitlement` | The plan does not give the feature, or the feature code is unknown. |
+| `unknown_subject` | The subject is not assigned to a subscription now. |
+
 
 ## Modules
 

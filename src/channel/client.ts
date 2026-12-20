@@ -17,6 +17,7 @@ import { Auth } from "./resources/auth.js";
 import { Cms } from "./resources/cms.js";
 import { Commerce } from "./resources/commerce.js";
 import type { ChannelInternals } from "./resources/internals.js";
+import { Metering } from "./resources/metering.js";
 import { Affiliates, Blog, Bookings, Knowledgebase, Partners, Subscriptions } from "./resources/modules.js";
 import type { ApiKeyInfo, Channel, Country, Currency, GraphQLRequest, GraphQLResponse, Language, PreviewState, TrackingEventInput, TrackingEventRecorded } from "./types/channel.js";
 
@@ -145,6 +146,8 @@ export class ChannelClient {
   readonly knowledgebase: Knowledgebase;
   readonly bookings: Bookings;
   readonly subscriptions: Subscriptions;
+  /** Usage, forecasts, spending limits, entitlements, grants and prepaid credit (`extensions/metering`). */
+  readonly metering: Metering;
   readonly affiliates: Affiliates;
   readonly partners: Partners;
   /** Registered modules (`client.use(formsModule())` → `client.modules.forms`). */
@@ -209,6 +212,7 @@ export class ChannelClient {
     this.knowledgebase = new Knowledgebase(internals);
     this.bookings = new Bookings(internals);
     this.subscriptions = new Subscriptions(internals);
+    this.metering = new Metering(internals);
     this.affiliates = new Affiliates(internals);
     this.partners = new Partners(internals);
 

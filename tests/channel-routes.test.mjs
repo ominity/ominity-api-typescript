@@ -78,6 +78,8 @@ const routes = [
   ["commerce", (c) => c.commerce.customerPermissions(), "GET", "commerce/customer-permissions"],
 
   ["customers", (c) => c.commerce.customers.get(7), "GET", "commerce/customers/7"],
+  ["customers", (c) => c.commerce.customers.credit(7), "GET", "commerce/customers/7/credit"],
+  ["customers", (c) => c.commerce.customers.creditEntries(7, { currency: "EUR", page: 2 }), "GET", "commerce/customers/7/credit/entries", "page=2&currency=EUR"],
   ["customers", (c) => c.commerce.customers.orders(7), "GET", "commerce/customers/7/orders"],
   ["customers", (c) => c.commerce.customers.invoices(7), "GET", "commerce/customers/7/invoices"],
   ["customers", (c) => c.commerce.customers.settings(7), "GET", "commerce/customers/7/settings"],
@@ -187,6 +189,18 @@ const routes = [
   ["subscriptions", (c) => c.subscriptions.quoteChange(7, 9, { toOfferId: 14, seats: 8 }), "POST", "extensions/subscriptions/customers/7/9/changes/quote"],
   ["subscriptions", (c) => c.subscriptions.change(7, 9, { quoteId: 12 }), "POST", "extensions/subscriptions/customers/7/9/changes"],
   ["subscriptions", (c) => c.subscriptions.cancelChange(7, 9, 12), "DELETE", "extensions/subscriptions/customers/7/9/changes/12"],
+  ["metering", (c) => c.metering.usage(7), "GET", "extensions/metering/customers/7/usage"],
+  ["metering", (c) => c.metering.subscriptionUsage(7, 9), "GET", "extensions/metering/customers/7/subscriptions/9/usage"],
+  ["metering", (c) => c.metering.entitlements(7, 9), "GET", "extensions/metering/customers/7/subscriptions/9/entitlements"],
+  ["metering", (c) => c.metering.grants(7, 9), "GET", "extensions/metering/customers/7/subscriptions/9/grants"],
+  ["metering", (c) => c.metering.spendingLimits.list(7), "GET", "extensions/metering/customers/7/spending-limits"],
+  ["metering", (c) => c.metering.spendingLimits.create(7, { currency: "EUR", amount: "200.00" }), "POST", "extensions/metering/customers/7/spending-limits"],
+  ["metering", (c) => c.metering.spendingLimits.update(7, 5, { amount: "300.00" }), "PATCH", "extensions/metering/customers/7/spending-limits/5"],
+  ["metering", (c) => c.metering.spendingLimits.delete(7, 5), "DELETE", "extensions/metering/customers/7/spending-limits/5"],
+  ["metering", (c) => c.metering.topUps.list(7, { page: 2, limit: 10 }), "GET", "extensions/metering/customers/7/top-ups", "page=2&limit=10"],
+  ["metering", (c) => c.metering.topUps.buy(7, { amount: "50.00", currency: "EUR" }), "POST", "extensions/metering/customers/7/top-ups"],
+  ["metering", (c) => c.metering.autoTopUps.list(7), "GET", "extensions/metering/customers/7/auto-top-ups"],
+  ["metering", (c) => c.metering.autoTopUps.save(7, { currency: "EUR", enabled: false }), "PUT", "extensions/metering/customers/7/auto-top-up"],
   ["affiliates", (c) => c.affiliates.getAffiliate(7), "GET", "extensions/affiliates/customers/7/affiliate"],
   ["affiliates", (c) => c.affiliates.setAffiliate(7, { affiliateCode: "A-1" }), "POST", "extensions/affiliates/customers/7/affiliate"],
   ["affiliates", (c) => c.affiliates.removeAffiliate(7), "DELETE", "extensions/affiliates/customers/7/affiliate"],
@@ -256,6 +270,10 @@ const bodies = [
   [(c) => c.commerce.customers.billingClients.create(7, { customerEmail: "office@example.test" }), { customerEmail: "office@example.test" }],
   [(c) => c.commerce.customers.updateSettings(7, { "documents.deliveryMethod": "peppol" }), { settings: { "documents.deliveryMethod": "peppol" } }],
   [(c) => c.subscriptions.change(7, 9, { quoteId: "q1", promotionCodes: ["WELCOME10"] }), { quoteId: "q1", promotionCodes: ["WELCOME10"] }],
+  [(c) => c.metering.spendingLimits.create(7, { subscriptionId: 9, currency: "EUR", amount: "200.00", warnAt: 80, onReach: "stop" }), { subscriptionId: 9, currency: "EUR", amount: "200.00", warnAt: 80, onReach: "stop" }],
+  [(c) => c.metering.spendingLimits.update(7, 5, { amount: "300.00", warnAt: null }), { amount: "300.00", warnAt: null }],
+  [(c) => c.metering.topUps.buy(7, { amount: "50.00", currency: "EUR" }), { amount: "50.00", currency: "EUR" }],
+  [(c) => c.metering.autoTopUps.save(7, { currency: "EUR", enabled: true, below: "10.00", amount: "50.00", monthlyLimit: "200.00" }), { currency: "EUR", enabled: true, below: "10.00", amount: "50.00", monthlyLimit: "200.00" }],
 ];
 
 test("request bodies match the platform", async () => {
@@ -279,6 +297,11 @@ const embeddedKeys = [
   [(c) => c.bookings.list(7), "bookings"],
   [(c) => c.bookings.participants(5), "bookingsParticipants"],
   [(c) => c.partners.listGrants(7), "accessGrants"],
+  [(c) => c.metering.grants(7, 9), "grants"],
+  [(c) => c.metering.spendingLimits.list(7), "spendingLimits"],
+  [(c) => c.metering.topUps.list(7), "topUps"],
+  [(c) => c.metering.autoTopUps.list(7), "autoTopUps"],
+  [(c) => c.commerce.customers.creditEntries(7), "creditEntries"],
 ];
 
 test("lists read the camelCase _embedded key", async () => {

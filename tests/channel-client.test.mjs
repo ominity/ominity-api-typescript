@@ -431,3 +431,48 @@ test("modules registered with use() call under the module's alias with the clien
   await derived.modules.bookings2.events();
   assert.equal(seen[1].headers.get("authorization"), "Bearer u");
 });
+
+// ---- Metering ------------------------------------------------------------------------------------------------
+
+test("metering: the usage overview keeps decimal strings, top-ups follow their page links, a limit removal is a write", async () => {
+  const usage = {
+    resource: "customerUsage",
+    customerId: 7,
+    asOf: "2026-12-20T10:15:00Z",
+    subscriptions: [{ subscriptionId: 9, periodId: 3, from: "2026-12-11T00:00:00Z", until: "2027-01-11T00:00:00Z", currency: "EUR", estimatedAmount: "61.2", forecastAmount: "172.8" }],
+    totals: [{ currency: "EUR", estimatedAmount: "61.2", forecastAmount: "172.8" }],
+    spendingLimits: [],
+  };
+  const next = `${BASE}/api/channel/v1/extensions/metering/customers/7/top-ups?page=2`;
+  const { client, seen } = recording(
+    {},
+    hal(usage),
+    hal(collection("topUps", [{ id: 12, amount: "50", status: "credited" }], { next: { href: next } }, 2)),
+    hal(collection("topUps", [{ id: 11, amount: "20", status: "pending" }], {}, 2)),
+    hal(null, 204),
+  );
+
+  const overview = await client.metering.usage(7);
+  assert.equal(overview.totals[0].forecastAmount, "172.8");
+  assert.equal(seen[0].headers.get("idempotency-key"), null);
+
+  const topUps = await client.metering.topUps.list(7);
+  assert.deepEqual((await topUps.all()).map((topUp) => topUp.id), [12, 11]);
+  assert.equal(seen[2].url.searchParams.get("page"), "2");
+
+  const removed = await client.metering.spendingLimits.delete(7, 5, { idempotencyKey: "limit-5" });
+  assert.equal(seen[3].method, "DELETE");
+  assert.equal(seen[3].headers.get("idempotency-key"), "limit-5");
+  assert.equal(removed.$meta.status, 204);
+});
+
+test("metering: a spending limit refusal is an OminityApiError with its code", async () => {
+  const { client } = recording(
+    { retries: false },
+    hal({ status: 422, code: "spending_limit_invalid", title: "Unprocessable Entity", detail: "Validation failed", errors: { amount: ["Too low."] }, _links: docs }, 422),
+  );
+  await assert.rejects(
+    client.metering.spendingLimits.create(7, { currency: "EUR", amount: "0.01" }),
+    (error) => error instanceof OminityApiError && error.code === "spending_limit_invalid" && error.fields.amount[0] === "Too low.",
+  );
+});

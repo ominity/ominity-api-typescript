@@ -12,6 +12,7 @@
       "./package.json": "./package.json",
       "./channel": "./src/channel/index.ts",
       "./admin": "./src/admin/index.ts",
+      "./ingest": "./src/ingest/index.ts",
       "./module-kit": "./src/module-kit/index.ts",
       "./legacy": "./src/legacy/index.ts",
       "./types": "./src/types/index.ts",
@@ -75,6 +76,17 @@
       "require": {
         "types": "./dist/commonjs/admin/index.d.ts",
         "default": "./dist/commonjs/admin/index.js"
+      }
+    },
+    "./ingest": {
+      "import": {
+        "@ominity/api-typescript/source": "./src/ingest/index.ts",
+        "types": "./dist/esm/ingest/index.d.ts",
+        "default": "./dist/esm/ingest/index.js"
+      },
+      "require": {
+        "types": "./dist/commonjs/ingest/index.d.ts",
+        "default": "./dist/commonjs/ingest/index.js"
       }
     },
     "./module-kit": {

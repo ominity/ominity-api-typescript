@@ -126,6 +126,7 @@ test("the subpaths load in CommonJS too", () => {
   const require = createRequire(import.meta.url);
   assert.equal(typeof require("../dist/commonjs/channel/index.js").ChannelClient, "function");
   assert.equal(typeof require("../dist/commonjs/admin/index.js").AdminClient, "function");
+  assert.equal(typeof require("../dist/commonjs/ingest/index.js").IngestClient, "function");
   assert.equal(typeof require("../dist/commonjs/legacy/index.js").Ominity, "function");
   assert.equal(typeof require("../dist/commonjs/module-kit/index.js").path, "function");
 });
