@@ -119,6 +119,11 @@ export interface CustomerUsageTotal {
 export interface CustomerUsage extends HalResource {
   resource?: "customerUsage" | undefined;
   customerId: number;
+  /**
+   * The currencies the customer uses (its subscriptions, credit, spending limits and automatic top-ups), sorted.
+   * Offer only these when it sets a limit or buys credit; empty for a new customer, which uses the channel's default.
+   */
+  currencies: string[];
   asOf: string;
   subscriptions: CustomerUsageSubscription[];
   totals: CustomerUsageTotal[];

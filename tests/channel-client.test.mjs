@@ -438,6 +438,7 @@ test("metering: the usage overview keeps decimal strings, top-ups follow their p
   const usage = {
     resource: "customerUsage",
     customerId: 7,
+    currencies: ["EUR"],
     asOf: "2026-12-20T10:15:00Z",
     subscriptions: [{ subscriptionId: 9, periodId: 3, from: "2026-12-11T00:00:00Z", until: "2027-01-11T00:00:00Z", currency: "EUR", estimatedAmount: "61.2", forecastAmount: "172.8" }],
     totals: [{ currency: "EUR", estimatedAmount: "61.2", forecastAmount: "172.8" }],
@@ -454,6 +455,7 @@ test("metering: the usage overview keeps decimal strings, top-ups follow their p
 
   const overview = await client.metering.usage(7);
   assert.equal(overview.totals[0].forecastAmount, "172.8");
+  assert.deepEqual(overview.currencies, ["EUR"]);
   assert.equal(seen[0].headers.get("idempotency-key"), null);
 
   const topUps = await client.metering.topUps.list(7);

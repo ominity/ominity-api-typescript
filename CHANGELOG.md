@@ -26,7 +26,7 @@ A new major with clients for the two new APIs. Upgrading: [UPGRADE-2.0.md](UPGRA
     offer and seats), Affiliates and Partners modules.
 - `AdminClient` (`@ominity/api-typescript/admin`) for the Admin API: setup, authentication, errors, `whoami`, reading every kind of record the key may see, page by page or with GraphQL, and working with orders, invoices and credit notes: drafting, issuing, payments, payment links, crediting, refunds and PDF downloads.
 - Usage-based billing:
-  - `ChannelClient.metering`: a customer's usage so far with the forecast to the end of the period, per subscription
+  - `ChannelClient.metering`: the currencies a customer uses, its usage so far with the forecast to the end of the period, per subscription
     and in total; a subscription's usage statement, what its plan gives (with what is used and left) and the extra
     quantity granted; spending limits the customer sets on the whole account or one subscription (list, set, change,
     remove); prepaid credit bought and buying more; automatic top-up.
