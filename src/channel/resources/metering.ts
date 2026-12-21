@@ -89,9 +89,10 @@ export class MeteringAutoTopUps {
 
   /**
    * `PUT …/auto-top-up`: sets it up for a currency (needs a valid mandate), changes it, or turns it off with
-   * `enabled: false`. Setting it up is the customer's consent to these charges.
+   * `enabled: false`. Setting it up is the customer's consent to these charges. Turning off one that was never set
+   * up answers 204: an empty object.
    */
-  save(customer: Id, input: SaveAutoTopUpInput, options?: RequestOptions): Promise<WithMeta<AutoTopUp>> {
+  save(customer: Id, input: SaveAutoTopUpInput, options?: RequestOptions): Promise<WithMeta<AutoTopUp | Record<string, never>>> {
     return this.c.http.put(`${base(customer)}/auto-top-up`, input, options);
   }
 }
