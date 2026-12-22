@@ -49,6 +49,8 @@ export interface UsageEstimate {
   asOf: string;
   currency: string;
   estimatedAmount: DecimalString;
+  /** What was billed during the period already; the rest is billed when it ends. */
+  billedAmount: DecimalString;
   /** The period's usage projected to its end at the pace so far; null in the first hour of a period. */
   forecastAmount: DecimalString | null;
   lines: UsageEstimateLine[];

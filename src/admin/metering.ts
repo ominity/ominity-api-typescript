@@ -35,7 +35,10 @@ type Answer<T> = Promise<WithMeta<T>>;
 
 const BASE = "extensions/metering";
 
-export type MeterAggregation = "count" | "sum" | "min" | "max" | "avg" | "latest" | "unique_count";
+export type MeterAggregation = "count" | "sum" | "min" | "max" | "avg" | "latest" | "unique_count" | "weighted_sum";
+
+/** What a `weighted_sum` meter counts a value per; a month is 730 hours. */
+export type MeterTimeUnit = "minute" | "hour" | "day" | "month";
 
 /** A version of a meter's definition: which events it counts and how. */
 export interface MeterVersion {
@@ -51,6 +54,8 @@ export interface MeterVersion {
   unit: string;
   precision: number;
   multiplier: string | null;
+  /** Only for `weighted_sum`, which counts each value for as long as it lasts. */
+  timeUnit: MeterTimeUnit | null;
   /** Dimension name → data path. */
   dimensions: Record<string, string>;
 }
@@ -75,6 +80,8 @@ export interface MeterVersionInput {
   /** 0–12; 6 by default. */
   precision?: number | null | undefined;
   multiplier?: string | null | undefined;
+  /** For `weighted_sum`: `hour` by default. */
+  timeUnit?: MeterTimeUnit | null | undefined;
   filters?: Record<string, Array<string | null>> | null | undefined;
   dimensions?: Record<string, string> | null | undefined;
   /** A whole minute; now by default. */
